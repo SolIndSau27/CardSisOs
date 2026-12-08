@@ -8,8 +8,8 @@
  *   1. Degradado diagonal carbón (más claro arriba a la izquierda).
  *   2. Retícula de puntos tenue, como papel técnico.
  *   3. Logo grande como marca de agua, en tonos apagados.
- *   4. Haz de líneas diagonales naranja en el tercio derecho.
- *   5. Nombre del sistema en la esquina.
+ *   4. Haz de líneas diagonales naranja que cruza el logo.
+ *   5. Nombre del sistema y "Opt: menú" en las esquinas.
  */
 #include "Wallpaper.h"
 #include "Logo.h"
@@ -39,13 +39,12 @@ void drawWallpaper(LovyanGFX& g, int w, int h) {
             g.drawPixel(x, y, mix(mix(top, bot, (uint8_t)((x + y * 2) * 255 / (span + h))), theme::GRAY, 60));
 
     // 3. Logo grande, tenue, a la derecha.
-    drawLogoTinted(g, w - 58, h / 2 + 4, 84,
+    drawLogoTinted(g, w / 2, h / 2, 80,
                    mix(theme::CHARCOAL, theme::WHITE, 30),
                    mix(theme::CHARCOAL, theme::ORANGE, 120));
 
-    // 4. Haz de líneas naranja (pendiente 2:1) en el tercio derecho,
-    //    más intenso en la línea central.
-    const int baseX = w - 112;
+    // 4. Haz de líneas naranja (pendiente 2:1), más intenso en la línea central.
+    const int baseX = w / 2 - 18 - h / 4;     // el haz cruza el centro del logo
     for (int k = 0; k < 7; ++k) {
         int off = k * 6;
         int d = k > 3 ? k - 3 : 3 - k;
@@ -54,10 +53,12 @@ void drawWallpaper(LovyanGFX& g, int w, int h) {
         if (d == 0) g.drawLine(baseX + off + 1, h, baseX + off + 1 + h / 2, 0, c);
     }
 
-    // 5. Nombre en la esquina inferior derecha.
-    g.setTextDatum(lgfx::textdatum_t::bottom_right);
+    // 5. Nombre del sistema y recordatorio de cómo abrir el menú.
     g.setTextColor(theme::rgb(0x6A, 0x6A, 0x6A));
+    g.setTextDatum(lgfx::textdatum_t::bottom_right);
     drawText(g, "CardSisOs", w - 3, h - 2);
+    g.setTextDatum(lgfx::textdatum_t::bottom_left);
+    drawText(g, "Opt: menú", 3, h - 2);
 }
 
 }  // namespace ui

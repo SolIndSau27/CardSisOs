@@ -28,7 +28,7 @@ public:
 
     void draw(LovyanGFX& g);
 
-    static constexpr int W = 150;
+    static constexpr int W = 172;
 
 private:
     struct Entry {

@@ -6,7 +6,8 @@
 by **Soluciones Saucedo**: [solucionessaucedo.com](https://solucionessaucedo.com) · 614 712 8301 · ventas@solucionessaucedo.com
 
 ![Arranque](docs/img/splash_1600.png)
-![Escritorio](docs/img/desktop.png)
+![Inicio](docs/img/desktop.png)
+![Menú Inicio](docs/img/start_menu.png)
 
 ---
 
@@ -34,8 +35,8 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 
 | Acción | Teclas |
 |---|---|
-| Flechas | `Fn` + `;` `.` `,` `/`  (en escritorio y menús también sin `Fn`) |
-| Abrir | `Enter` |
+| Flechas | `Fn` + `;` `.` `,` `/`  (en menús también sin `Fn`) |
+| Abrir | `Enter` (en el inicio abre el menú; escribir una letra lo abre buscando) |
 | Menú Inicio | `Opt` (tocar y soltar) · `Fn` + `Espacio` · botón lateral `G0` |
 | Esc | `Fn` + `` ` `` |
 | Suprimir | `Fn` + `Backspace` |

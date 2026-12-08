@@ -9,7 +9,8 @@
 #include <stdio.h>
 #include <string>
 #include "core/Theme.h"
-#include "ui/Desktop.h"
+#include "ui/StartMenu.h"
+#include "ui/Wallpaper.h"
 #include "ui/Logo.h"
 #include "ui/Splash.h"
 #include "ui/Taskbar.h"
@@ -45,21 +46,16 @@ int main(int argc, char** argv) {
         save(c, out + "/splash_" + std::to_string(t) + ".ppm");
     }
 
-    Desktop d; d.begin();
     Taskbar tb;
-    d.draw(c);
+    ui::drawWallpaper(c, theme::SCREEN_W, theme::DESKTOP_H);
     tb.draw(c, false, nullptr, 0);
     save(c, out + "/desktop.ppm");
 
-    KeyEvent e; e.key = Key::Right; bool h;
-    for (int i = 0; i < 5; ++i) d.onKey(e, h);
-    preview_setTime(1000);
-    Toast toast; toast.show("Menú Inicio: llega en la Fase 2");
-    TaskbarItem items[] = {{"Bloc de notas", true}, {"Terminal", false}};
-    d.draw(c);
-    tb.draw(c, true, items, 2);
-    toast.draw(c, 1100);
-    save(c, out + "/desktop_toast.ppm");
+    StartMenu menu; menu.open();
+    ui::drawWallpaper(c, theme::SCREEN_W, theme::DESKTOP_H);
+    tb.draw(c, true, nullptr, 0);
+    menu.draw(c);
+    save(c, out + "/start_menu.ppm");
 
     c.fillScreen(theme::CHARCOAL);
     ui::drawLogo(c, 60, 67, 100);

@@ -140,8 +140,11 @@ void StartMenu::draw(LovyanGFX& g) {
         g.drawFastHLine(x, y, W, theme::WHITE);           g.drawFastVLine(x, y, MENU_H, theme::WHITE);
         g.drawFastVLine(x + W - 1, y, MENU_H, theme::GRAY_DARK);
     } else {
+        // Esquinas redondeadas sólo arriba: el panel se recorta en la barra de tareas.
+        g.setClipRect(0, 0, theme::SCREEN_W, theme::DESKTOP_H);
         g.fillRoundRect(x, y, W, MENU_H + 6, orange ? 6 : 3, bg);
         g.drawRoundRect(x, y, W, MENU_H + 6, orange ? 6 : 3, orange ? theme::ORANGE : theme::GRAY_DARK);
+        g.clearClipRect();
     }
 
     int listX, listY, listW;

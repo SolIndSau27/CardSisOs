@@ -19,12 +19,13 @@
 #include "net/Updater.h"
 #include "apps/Settings/SettingsApp.h"
 #include "apps/AppRegistry.h"
-#include "ui/Desktop.h"
 #include "ui/Splash.h"
 #include "ui/StartMenu.h"
 #include "ui/Taskbar.h"
 #include "ui/Text.h"
 #include "ui/Toast.h"
+#include "ui/Wallpaper.h"
+#include <ctype.h>
 
 #include <M5Unified.h>
 #include <stdio.h>
@@ -32,7 +33,6 @@
 namespace kernel {
 
 static M5Canvas* s_canvas = nullptr;
-static Desktop   s_desktop;
 static Taskbar   s_taskbar;
 static Toast     s_toast;
 static StartMenu s_start;
@@ -80,7 +80,8 @@ static void render() {
     M5Canvas& c = *s_canvas;
     uint32_t now = millis();
 
-    if (!wm::draw(c)) s_desktop.draw(c);
+    // Inicio: sólo el fondo de pantalla; las apps se abren desde el menú.
+    if (!wm::draw(c)) ui::drawWallpaper(c, theme::SCREEN_W, theme::DESKTOP_H);
 
     TaskbarItem items[wm::MAX_WINDOWS];
     int n = wm::count(), f = wm::focused();
@@ -146,12 +147,18 @@ static void handleKey(const KeyEvent& e) {
         }
     }
 
-    // 4. Ventana enfocada o, si no hay, el escritorio.
+    // 4. Ventana enfocada.
     if (wm::onKey(e)) return;
-    bool handled = false;
-    const AppInfo* open = s_desktop.onKey(e, handled);
-    if (open) launch(*open);
-    if (!handled && !open) s_dirty = false;
+
+    // 5. Inicio (sin ventanas): Enter abre el menú; una letra lo abre ya
+    //    buscando, como en Windows.
+    if (e.key == Key::Enter) { s_start.open(); return; }
+    if (e.key == Key::Char && !e.has(mods::Ctrl) && isalnum((unsigned char)e.ch)) {
+        s_start.open();
+        s_start.onKey(e);
+        return;
+    }
+    s_dirty = false;
 }
 
 void begin() {
@@ -200,7 +207,6 @@ void begin() {
     splash::progress(*s_canvas, 95, sd ? "microSD lista" : "Sin microSD");
     delay(200);
 
-    s_desktop.begin();
     splash::progress(*s_canvas, 100, "Listo");
     delay(150);
 
