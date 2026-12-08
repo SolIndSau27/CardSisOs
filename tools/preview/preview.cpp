@@ -79,6 +79,18 @@ int main(int argc, char** argv) {
     tb.draw(c, false, nullptr, 0);
     save(c, out + "/accordion.ppm");
 
+    // Calculadora con historial.
+    wm::open(*apps::find("calc"));
+    App* calc = wm::focusedApp();
+    auto type = [&](const char* s) { for (; *s; ++s) { KeyEvent k; k.key = Key::Char; k.ch = *s; calc->onKey(k); }
+                                     KeyEvent en; en.key = Key::Enter; calc->onKey(en); };
+    type("2+3*4"); type("(1+2)^2"); type("raiz(2)"); type("sen(30)"); type("15%*200"); type("1/0");
+    { const char* s = "ans*2+pi"; for (; *s; ++s) { KeyEvent k; k.key = Key::Char; k.ch = *s; calc->onKey(k); } }
+    c.fillScreen(theme::BLACK);
+    wm::draw(c);
+    tb.draw(c, false, nullptr, 0);
+    save(c, out + "/calculator.ppm");
+
     c.fillScreen(theme::CHARCOAL);
     ui::drawLogo(c, 60, 67, 100);
     ui::drawLogo(c, 180, 67, 100, 1, 1, ui::LogoStyle::Tile);

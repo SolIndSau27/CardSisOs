@@ -11,6 +11,7 @@
  *    a s d f g h j k l ; '     hilera 2  (cuarta arriba, p. ej. Do)
  *     z x c v b n m , . /      hilera 3  (séptima menor, p. ej. Fa)
  *   Espacio sostenido = ABRIR el fuelle; suelto = CERRAR.
+ *   Como en uno real, el botón 1 (el más grave) es el de la derecha: P, ' y /.
  *
  * Es bisonoro como uno de verdad: cada botón da una nota al cerrar y otra al
  * abrir. Tab cambia de tono (12 tonos), Fn+, / Fn+/ cambian el sonido y
@@ -72,7 +73,12 @@ bool findKey(char c, int& row, int& btn, int& bass) {
     for (int r = 0; r < 3; ++r) {
         const char* p = strchr(kRowKeys[r], c);
         if (!p) p = strchr(kRowShift_[r], c);
-        if (p) { row = r; btn = (int)(p - (strchr(kRowKeys[r], c) ? kRowKeys[r] : kRowShift_[r])); return true; }
+        if (p) {
+            // Como en un acordeón real, el botón 1 (el más grave) queda a la derecha.
+            int pos = (int)(p - (strchr(kRowKeys[r], c) ? kRowKeys[r] : kRowShift_[r]));
+            row = r; btn = kRowLen[r] - 1 - pos;
+            return true;
+        }
     }
     const char* p = strchr(kBassKeys, c);
     if (p) { bass = (int)(p - kBassKeys); return true; }
@@ -270,11 +276,12 @@ void AccordionApp::onDraw(LovyanGFX& g, const Rect& a) {
     for (int r = 0; r < ROWS; ++r) {
         int off = kRowLen[r] == 11 ? 0 : 7;
         for (int b = 0; b < kRowLen[r]; ++b) {
-            int cx = kx + off + b * sp, cy = rowY[r];
+            int pos = kRowLen[r] - 1 - b;              // botón 1 a la derecha
+            int cx = kx + off + pos * sp, cy = rowY[r];
             bool on = _held[r][b];
             g.fillCircle(cx, cy, rad, on ? theme::ORANGE : K_PEARL);
             g.drawCircle(cx, cy, rad, on ? theme::ORANGE_LIGHT : theme::GRAY);
-            char k[2] = {(char)toupper((unsigned char)kRowKeys[r][b]), 0};
+            char k[2] = {(char)toupper((unsigned char)kRowKeys[r][pos]), 0};
             g.setTextDatum(lgfx::textdatum_t::middle_center);
             g.setTextColor(on ? theme::WHITE : theme::GRAY_DARK);
             ui::drawText(g, k, cx + 1, cy + 1);

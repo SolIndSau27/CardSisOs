@@ -14,6 +14,7 @@ SRCS=(
   "$ROOT/src/ui/Toast.cpp" "$ROOT/src/ui/Wallpaper.cpp" "$ROOT/src/ui/StartMenu.cpp"
   "$ROOT/src/apps/AppRegistry.cpp" "$ROOT/src/apps/About/AboutApp.cpp" "$ROOT/src/apps/Settings/SettingsApp.cpp"
   "$ROOT/src/apps/Accordion/AccordionApp.cpp" "$ROOT/src/audio/Synth.cpp"
+  "$ROOT/src/apps/Calculator/CalculatorApp.cpp" "$ROOT/src/ui/LineEdit.cpp"
   "$ROOT/src/core/WindowManager.cpp"
   "$ROOT/tools/preview/hal_native.cpp" "$ROOT/tools/preview/preview.cpp"
 )

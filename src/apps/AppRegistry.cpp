@@ -10,6 +10,14 @@
 #include "AppRegistry.h"
 #include "About/AboutApp.h"
 #include "Accordion/AccordionApp.h"
+#include "Calculator/CalculatorApp.h"
+
+// Fábricas de apps que usan la microSD o el sistema (sus cabeceras traen
+// librerías de Arduino que el renderizador de PC no tiene).
+App* createFilesApp();
+App* createNotepadApp();
+App* createTerminalApp();
+App* createTaskManagerApp();
 #include "Settings/SettingsApp.h"
 #include <string.h>
 
@@ -17,12 +25,12 @@ using ui::Icon;
 
 static const AppInfo kApps[] = {
     // id          título                     etiqueta     ícono               categoría               escritorio  fábrica
-    { "files",     "Explorador de archivos",  "Archivos",  Icon::Files,        AppCategory::System,     true,  nullptr },
-    { "notepad",   "Bloc de notas",           "Notas",     Icon::Notepad,      AppCategory::Apps,       true,  nullptr },
-    { "terminal",  "Terminal",                "Terminal",  Icon::Terminal,     AppCategory::System,     true,  nullptr },
-    { "calc",      "Calculadora",             "Calcular",  Icon::Calculator,   AppCategory::Apps,       true,  nullptr },
+    { "files",     "Explorador de archivos",  "Archivos",  Icon::Files,        AppCategory::System,     true,  &createFilesApp },
+    { "notepad",   "Bloc de notas",           "Notas",     Icon::Notepad,      AppCategory::Apps,       true,  &createNotepadApp },
+    { "terminal",  "Terminal",                "Terminal",  Icon::Terminal,     AppCategory::System,     true,  &createTerminalApp },
+    { "calc",      "Calculadora",             "Calcular",  Icon::Calculator,   AppCategory::Apps,       true,  &CalculatorApp::create },
     { "settings",  "Configuración",           "Config.",   Icon::Settings,     AppCategory::System,     true,  &SettingsApp::create },
-    { "taskmgr",   "Administrador de tareas", "Tareas",    Icon::TaskManager,  AppCategory::System,     true,  nullptr },
+    { "taskmgr",   "Administrador de tareas", "Tareas",    Icon::TaskManager,  AppCategory::System,     true,  &createTaskManagerApp },
     { "about",     "Acerca de",               "Acerca de", Icon::About,        AppCategory::System,     true,  &AboutApp::create },
     // Juegos y música
     { "accordion", "Acordeón",                "Acordeón",  Icon::Accordion,    AppCategory::Games,      false, &AccordionApp::create },

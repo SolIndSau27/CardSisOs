@@ -85,3 +85,10 @@ const char* error() { return ""; }
 void checkAsync() {}
 void installAsync() {}
 }
+
+// Apps que dependen de la microSD: no se dibujan en el renderizador de PC.
+class App;
+App* createFilesApp() { return nullptr; }
+App* createNotepadApp() { return nullptr; }
+App* createTerminalApp() { return nullptr; }
+App* createTaskManagerApp() { return nullptr; }

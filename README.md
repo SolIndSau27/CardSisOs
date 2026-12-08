@@ -9,6 +9,7 @@ by **Soluciones Saucedo**: [solucionessaucedo.com](https://solucionessaucedo.com
 ![Inicio](docs/img/desktop.png)
 ![Menú Inicio](docs/img/start_menu.png)
 ![Acordeón](docs/img/accordion.png)
+![Calculadora](docs/img/calculator.png)
 
 ---
 
@@ -26,7 +27,7 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 
 - [x] **Fase 1**: estructura, HAL, splash animado, escritorio, barra de tareas
 - [x] **Fase 2**: gestor de ventanas, menú Inicio con búsqueda, Alt+Tab, 3 estilos de interfaz, app Acerca de, modo dev
-- [ ] **Fase 3** (en curso): ~~Configuración + WiFi~~ ✓, ~~actualización por WiFi~~ ✓, ~~menú con carpetas~~ ✓, ~~Acordeón~~ ✓, Archivos, Notas, Terminal, Calculadora, Tareas
+- [ ] **Fase 3** (en curso): ~~Configuración + WiFi~~ ✓, ~~actualización por WiFi~~ ✓, ~~menú con carpetas~~ ✓, ~~Acordeón~~ ✓, ~~Archivos~~ ✓, ~~Notas~~ ✓, ~~Terminal~~ ✓, ~~Calculadora~~ ✓, ~~Tareas~~ ✓
 - [ ] **Fase 4**: instalar apps desde un link (descarga por WiFi a la microSD), dos tipos:
   - **Apps en script** (Lua): abren como ventanas de CardSisOs y usan su API (dibujo, teclado, WiFi, archivos)
   - **Firmwares `.bin`**: se instalan en una partición aparte y corren en lugar del sistema; al reiniciar con una tecla se vuelve a CardSisOs
@@ -46,6 +47,16 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 | Minimizar | `Ctrl` + `M` |
 | Mostrar escritorio | `Ctrl` + `D` |
 
+## Apps
+
+| App | Uso |
+|---|---|
+| **Explorador de archivos** | microSD. `Enter` abre (los de texto en Notas), `Backspace` sube, `Ctrl`+`N` carpeta, `Ctrl`+`T` archivo, `Ctrl`+`R` renombrar, `Ctrl`+`C`/`V` copiar y pegar, `Fn`+`Backspace` borrar |
+| **Bloc de notas** | `Fn`+flechas mueven el cursor, `Ctrl`+`S` guarda (en `/notas`), `Ctrl`+`G` guardar como, `Ctrl`+`N` nuevo, `Ctrl`+`O` abre el Explorador |
+| **Terminal** | `ayuda` lista los comandos: `ls cd cat mkdir rm mv cp touch echo df mem bat wifi ip redes apps abrir brillo vol reiniciar`. `Tab` completa nombres, `Fn`+`;`/`.` historial |
+| **Calculadora** | Escribe y `Enter`: `2+3*4`, `(1+2)^2`, `raiz(2)`, `sen(30)`, `15%*200`, `ans/2`, `pi`. Ángulos en grados |
+| **Administrador de tareas** | Pestaña Apps (`Enter` ir, `X` finalizar) y Rendimiento (memoria, WiFi, batería). `Tab` cambia de pestaña |
+
 ## Acordeón (Juegos y música)
 
 Acordeón diatónico de botones, bisonoro como uno de verdad (cada botón da una nota
@@ -53,9 +64,9 @@ al cerrar el fuelle y otra al abrir), en los 12 tonos y con 6 sonidos sintetizad
 
 | | Teclas |
 |---|---|
-| Hilera 1 (p. ej. Sol) | `Q` … `P` |
-| Hilera 2 (p. ej. Do) | `A` … `'` |
-| Hilera 3 (p. ej. Fa) | `Z` … `/` |
+| Hilera 1 (p. ej. Sol) | `P` … `Q` (el botón 1, el más grave, es el de la derecha, como en uno real) |
+| Hilera 2 (p. ej. Do) | `'` … `A` |
+| Hilera 3 (p. ej. Fa) | `/` … `Z` |
 | Bajos (bajo y acorde de I, IV, V, ♭VII, vi, II) | `1` … `=` |
 | Abrir el fuelle | mantener `Espacio` (suelto = cerrar) |
 | Cambiar tono (GCF, FB♭E♭, EAD, ADG…) | `Tab` (`Shift`+`Tab` regresa) |
