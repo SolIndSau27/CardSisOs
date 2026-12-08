@@ -50,4 +50,10 @@ void  logGet(int i, char* out, int n);           // 0 = línea más antigua
 const char* failReason();                        // motivo en español si no se pudo conectar
 const char* scanDiag();                          // motivo del fallo (texto), "" si no hay
 
+// Diagnóstico de una conexión fallida a host:443. Escribe en out qué paso
+// falló (DNS, conexión o cifrado). Si falló el DNS, cambia a DNS públicos
+// (1.1.1.1 y 8.8.8.8) y devuelve true para que se reintente.
+bool  diagnose(const char* host, char* out, int n);
+void  usePublicDns();
+
 }  // namespace net

@@ -7,10 +7,10 @@
 #pragma once
 
 #define CARDSISOS_NAME        "CardSisOs"
-#define CARDSISOS_VERSION     "0.9.0"
+#define CARDSISOS_VERSION     "0.9.1"
 #define CARDSISOS_PHASE       "Fase 3"
 // Nota que ve el usuario al buscar actualizaciones (máx. ~90 caracteres).
-#define CARDSISOS_NOTES "Estilo Moderno tipo Windows 11, animaciones, Tienda de apps Lua y copia de la configuración en la microSD"
+#define CARDSISOS_NOTES "Actualizaciones y descargas: diagnóstico del error y DNS de respaldo para hotspots de teléfono"
 
 #define BRAND_COMPANY         "Soluciones Saucedo"
 #define BRAND_BYLINE          "by Soluciones Saucedo"

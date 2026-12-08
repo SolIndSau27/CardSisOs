@@ -93,15 +93,22 @@ static void checkTask(void*) {
     HTTPClient http;
     // Hasta 3 intentos: con hotspots de teléfono la primera conexión a veces falla.
     int code = -1;
+    char diag[64] = "";
     for (int attempt = 0; attempt < 3; ++attempt) {
-        if (attempt) { http.end(); client.stop(); delay(1500); }
+        if (attempt) { http.end(); client.stop(); delay(1000); }
         beginHttps(http, client, MANIFEST_URL);
         code = http.GET();
         if (code == HTTP_CODE_OK || code > 0) break;
+        // Averiguar en qué paso falla; si es el DNS se cambia y se reintenta.
+        http.end(); client.stop();
+        bool retry = net::diagnose("github.com", diag, sizeof(diag));
+        if (!retry && attempt >= 1) break;
     }
     if (code != HTTP_CODE_OK) {
         char msg[64];
-        if (code < 0)
+        if (code < 0 && diag[0])
+            snprintf(msg, sizeof(msg), "%s", diag);
+        else if (code < 0)
             snprintf(msg, sizeof(msg), "Sin conexión al servidor (%d · %uK)", code,
                      (unsigned)(ESP.getFreeHeap() / 1024));
         else

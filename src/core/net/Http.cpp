@@ -40,6 +40,20 @@ int get(const char* url, char* buf, size_t max, size_t* len, char* err, size_t e
     bool ok = tls ? h.begin(secure, url) : h.begin(plain, url);
     if (!ok) { snprintf(err, errLen, "Enlace inválido"); return -4; }
     int code = h.GET();
+    if (code < 0) {
+        // ¿DNS, conexión o cifrado? Si era el DNS, reintentar con DNS públicos.
+        h.end();
+        char host[64] = "";
+        const char* hp = strstr(url, "://") + 3;
+        size_t hl = strcspn(hp, "/:?");
+        snprintf(host, sizeof(host), "%.*s", (int)(hl < 63 ? hl : 63), hp);
+        if (net::diagnose(host, err, errLen)) {
+            ok = tls ? h.begin(secure, url) : h.begin(plain, url);
+            code = ok ? h.GET() : -1;
+            if (code >= 0) err[0] = 0;
+        }
+        if (code < 0) { if (!err[0]) snprintf(err, errLen, "Sin conexión al servidor (%d)", code); h.end(); return code; }
+    }
     if (code != HTTP_CODE_OK) {
         if (code < 0) snprintf(err, errLen, "Sin conexión al servidor (%d)", code);
         else if (code == 404) snprintf(err, errLen, "No existe en el servidor (404)");

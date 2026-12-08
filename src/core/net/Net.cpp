@@ -10,6 +10,7 @@
 #include <WiFi.h>
 #include <esp_heap_caps.h>
 #include <esp_wifi.h>
+#include <lwip/dns.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -278,6 +279,8 @@ void update(uint32_t now) {
                 s_state = State::Connected;
                 s_justConnected = true;
                 logLine("conectado (modo %d)", s_mode);
+                // DNS de respaldo por si el del módem/teléfono no responde.
+                { ip_addr_t d; IP_ADDR4(&d, 1, 1, 1, 1); dns_setserver(1, &d); }
                 s_tries = 0;
                 if (settings::get().wifiMode != s_mode) { settings::get().wifiMode = (uint8_t)s_mode; settings::save(); }
                 WiFi.setAutoReconnect(true);
@@ -501,5 +504,40 @@ void gatewayString(char* out, int n) {
 uint32_t localIp()   { return connected() ? (uint32_t)WiFi.localIP() : 0; }
 uint32_t subnetMask(){ return connected() ? (uint32_t)WiFi.subnetMask() : 0; }
 int  channel()       { return connected() ? WiFi.channel() : 0; }
+
+}  // namespace net
+
+namespace net {
+
+void usePublicDns() {
+    ip_addr_t a, b;
+    IP_ADDR4(&a, 1, 1, 1, 1);
+    IP_ADDR4(&b, 8, 8, 8, 8);
+    dns_setserver(0, &a);
+    dns_setserver(1, &b);
+    logLine("DNS públicos 1.1.1.1 / 8.8.8.8");
+}
+
+bool diagnose(const char* host, char* out, int n) {
+    if (!connected()) { snprintf(out, n, "Sin WiFi"); return false; }
+    IPAddress ip;
+    if (!WiFi.hostByName(host, ip)) {
+        logLine("DNS falló: %s", host);
+        usePublicDns();
+        if (!WiFi.hostByName(host, ip)) { snprintf(out, n, "No resuelve %s (DNS). ¿El teléfono tiene datos?", host); return false; }
+        snprintf(out, n, "El DNS de la red falló; se usará 1.1.1.1");
+        return true;
+    }
+    WiFiClient tcp;
+    if (!tcp.connect(ip, 443, 6000)) {
+        snprintf(out, n, "No conecta a %s: la red bloquea o no hay internet", ip.toString().c_str());
+        logLine("TCP falló %s", ip.toString().c_str());
+        return false;
+    }
+    tcp.stop();
+    snprintf(out, n, "Falló el cifrado (memoria %uK)", (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
+    logLine("TLS falló, %uK", (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
+    return false;
+}
 
 }  // namespace net
