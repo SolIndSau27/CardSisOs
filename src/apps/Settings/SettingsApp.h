@@ -40,7 +40,7 @@ private:
     int  _scroll = 0;
 
     // WiFi
-    static constexpr int MAX_NETS = 16;
+    static constexpr int MAX_NETS = 24;
     char _nets[MAX_NETS][33];
     int8_t _netRssi[MAX_NETS];
     bool _netOpen[MAX_NETS];
@@ -49,6 +49,7 @@ private:
     char _ssid[33] = "";
     char _pass[65] = "";
     bool _showPass = true;
+    bool _editSsid = false;   // "Otra red": primero se escribe el nombre
 
     // Estado observado para redibujar sólo cuando cambia
     uint8_t _lastNet = 255, _lastUpd = 255;

@@ -105,10 +105,9 @@ void SettingsApp::keyMain(const KeyEvent& e) {
 void SettingsApp::keyWifi(const KeyEvent& e) {
     if (e.navBack()) { _page = Page::Main; _sel = M_WIFI; return; }
     if (e.key == Key::Char && (e.ch == 'r' || e.ch == 'R')) { _netCount = 0; net::startScan(); _scanWas = true; return; }
-    // fila 0 = "Desconectar" si hay red guardada
+    // filas: redes, "Otra red (oculta)…" y, si hay red guardada, "Olvidar"
     const bool hasSaved = net::ssid()[0] != 0;
-    const int rows = _netCount + (hasSaved ? 1 : 0);
-    if (rows == 0) return;
+    const int rows = _netCount + 1 + (hasSaved ? 1 : 0);
     if (e.navUp())   _sel = (_sel - 1 + rows) % rows;
     if (e.navDown()) _sel = (_sel + 1) % rows;
     if (e.key == Key::Enter) {
@@ -120,6 +119,12 @@ void SettingsApp::keyWifi(const KeyEvent& e) {
             _sel = 0;
             return;
         }
+        if (_sel == _netCount) {               // escribir el nombre a mano
+            _ssid[0] = 0; _pass[0] = 0;
+            _editSsid = true; _showPass = true;
+            _page = Page::Password;
+            return;
+        }
         strncpy(_ssid, _nets[_sel], sizeof(_ssid));
         _pass[0] = 0;
         if (_netOpen[_sel]) {
@@ -129,17 +134,29 @@ void SettingsApp::keyWifi(const KeyEvent& e) {
             // Si es la red guardada, se propone la contraseña ya conocida.
             if (strcmp(_ssid, net::ssid()) == 0) strncpy(_pass, settings::get().wifiPass, sizeof(_pass));
             _showPass = true;                  // visible por omisión; Tab la oculta
+            _editSsid = false;
             _page = Page::Password;
         }
     }
-    const int visible = 7;
+    const int visible = _netCount ? 7 : 6;
     if (_sel < _scroll) _scroll = _sel;
     if (_sel >= _scroll + visible) _scroll = _sel - visible + 1;
 }
 
 void SettingsApp::keyPassword(const KeyEvent& e) {
+    if (e.key == Key::Esc) { _editSsid = false; _page = Page::Wifi; return; }
+    if (_editSsid) {
+        size_t n = strlen(_ssid);
+        if (e.key == Key::Enter && n) {
+            _editSsid = false;
+            if (strcmp(_ssid, net::ssid()) == 0) strncpy(_pass, settings::get().wifiPass, sizeof(_pass));
+            return;
+        }
+        if (e.key == Key::Backspace) { if (n) _ssid[n - 1] = 0; return; }
+        if (e.key == Key::Char && n + 1 < sizeof(_ssid)) { _ssid[n] = e.ch; _ssid[n + 1] = 0; }
+        return;
+    }
     size_t l = strlen(_pass);
-    if (e.key == Key::Esc) { _page = Page::Wifi; return; }
     if (e.key == Key::Enter) {
         net::connect(_ssid, _pass);
         _page = Page::Main;
@@ -176,15 +193,26 @@ void SettingsApp::onTick(uint32_t now) {
         _scanWas = false;
         int n = net::scanCount();
         _netCount = 0;
-        for (int i = 0; i < n && _netCount < MAX_NETS; ++i) {
-            const char* s = net::scanSsid(i);
+        // Ordenar por señal (la más fuerte primero) para que una red cercana,
+        // como el hotspot del teléfono, no quede fuera del límite ni enterrada.
+        bool used[64] = {};
+        const int total = n < 64 ? n : 64;
+        while (_netCount < MAX_NETS) {
+            int best = -1;
+            for (int i = 0; i < total; ++i) {
+                if (used[i]) continue;
+                if (best < 0 || net::scanRssi(i) > net::scanRssi(best)) best = i;
+            }
+            if (best < 0) break;
+            used[best] = true;
+            const char* s = net::scanSsid(best);
             if (!s[0]) continue;                       // redes ocultas
-            bool dup = false;
+            bool dup = false;                          // el mismo nombre en varios AP
             for (int k = 0; k < _netCount; ++k) if (strcmp(_nets[k], s) == 0) dup = true;
             if (dup) continue;
             strncpy(_nets[_netCount], s, 32); _nets[_netCount][32] = 0;
-            _netRssi[_netCount] = (int8_t)net::scanRssi(i);
-            _netOpen[_netCount] = net::scanOpen(i);
+            _netRssi[_netCount] = (int8_t)net::scanRssi(best);
+            _netOpen[_netCount] = net::scanOpen(best);
             ++_netCount;
         }
         requestRedraw();
@@ -294,24 +322,18 @@ void SettingsApp::drawWifi(LovyanGFX& g, const Rect& a) {
         return;
     }
     const bool hasSaved = net::ssid()[0] != 0;
-    const int rows = _netCount + (hasSaved ? 1 : 0);
-    if (rows == 0) {
-        g.setTextDatum(lgfx::textdatum_t::middle_center);
-        g.setTextColor(theme::windowFgDim());
-        if (net::scanError()) {
-            char msg[48];
-            snprintf(msg, sizeof(msg), "Error al buscar redes (%d)", net::scanError());
-            ui::drawText(g, msg, a.x + a.w / 2, a.y + a.h / 2 - 12);
-            g.setTextColor(theme::ORANGE);
-            ui::drawTextFit(g, net::scanDiag(), a.x + a.w / 2, a.y + a.h / 2 - 1, a.w - 8);
-            g.setTextColor(theme::windowFgDim());
-        } else {
-            ui::drawText(g, "No se encontraron redes", a.x + a.w / 2, a.y + a.h / 2 - 6);
-        }
-        ui::drawText(g, "R: buscar otra vez", a.x + a.w / 2, a.y + a.h / 2 + 12);
-        return;
+    const int rows = _netCount + 1 + (hasSaved ? 1 : 0);
+    int visible = 7;
+    if (_netCount == 0) {                    // aviso arriba; "Otra red" sigue disponible
+        g.setTextDatum(lgfx::textdatum_t::top_left);
+        g.setTextColor(net::scanError() ? theme::ORANGE : theme::windowFgDim());
+        char msg[48];
+        if (net::scanError()) snprintf(msg, sizeof(msg), "Error al buscar (%d)  R: reintentar", net::scanError());
+        else snprintf(msg, sizeof(msg), "No se encontraron redes  R: buscar");
+        ui::drawTextFit(g, msg, a.x + 6, y, a.w - 12);
+        y += ROW_H + 1;
+        visible = 6;
     }
-    const int visible = 7;
     for (int r = 0; r < visible && _scroll + r < rows; ++r, y += ROW_H + 1) {
         int i = _scroll + r;
         bool sel = i == _sel;
@@ -321,6 +343,8 @@ void SettingsApp::drawWifi(LovyanGFX& g, const Rect& a) {
             bool cur = net::connected() && strcmp(_nets[i], net::ssid()) == 0;
             snprintf(v, sizeof(v), "%s%s %d/4", cur ? "conectada " : "", _netOpen[i] ? "abierta" : "", q);
             drawRow(g, a, y, sel, _nets[i], v);
+        } else if (i == _netCount) {
+            drawRow(g, a, y, sel, "Otra red (escribir nombre)…", nullptr);
         } else {
             char label[48];
             snprintf(label, sizeof(label), "Olvidar \"%s\"", net::ssid());
@@ -330,6 +354,25 @@ void SettingsApp::drawWifi(LovyanGFX& g, const Rect& a) {
 }
 
 void SettingsApp::drawPassword(LovyanGFX& g, const Rect& a) {
+    if (_editSsid) {
+        drawHeader(g, a, "Otra red", "Esc");
+        g.setTextDatum(lgfx::textdatum_t::top_left);
+        g.setTextColor(theme::windowFg());
+        ui::drawText(g, "Nombre exacto de la red:", a.x + 8, a.y + HEAD_H + 8);
+        int fy = a.y + HEAD_H + 24;
+        g.fillRect(a.x + 8, fy, a.w - 16, 16, theme::style() == theme::Style::Clasico ? theme::WHITE : theme::CHARCOAL_DARK);
+        g.drawRect(a.x + 8, fy, a.w - 16, 16, theme::ORANGE);
+        char withCursor[40];
+        snprintf(withCursor, sizeof(withCursor), "%s%s", _ssid, (millis() / 500) % 2 == 0 ? "_" : "");
+        g.setTextDatum(lgfx::textdatum_t::middle_left);
+        g.setTextColor(theme::style() == theme::Style::Clasico ? theme::BLACK : theme::WHITE);
+        ui::drawTextFit(g, withCursor, a.x + 12, fy + 9, a.w - 24);
+        g.setTextDatum(lgfx::textdatum_t::top_left);
+        g.setTextColor(theme::windowFgDim());
+        ui::drawText(g, "Enter: siguiente (contraseña)", a.x + 8, fy + 24);
+        ui::drawText(g, "Para redes ocultas o que no salen", a.x + 8, fy + 36);
+        return;
+    }
     drawHeader(g, a, "Contraseña", _showPass ? "Tab: ocultar  Esc" : "Tab: ver  Esc");
     g.setTextDatum(lgfx::textdatum_t::top_left);
     g.setTextColor(theme::windowFg());
