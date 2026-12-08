@@ -25,7 +25,9 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 - [x] **Fase 1**: estructura, HAL, splash animado, escritorio, barra de tareas
 - [x] **Fase 2**: gestor de ventanas, menú Inicio con búsqueda, Alt+Tab, 3 estilos de interfaz, app Acerca de, modo dev
 - [ ] **Fase 3**: apps (Archivos, Notas, Configuración + WiFi, Terminal, Calculadora, Tareas)
-- [ ] **Fase 4**: instalar apps desde un link (descarga por WiFi a la microSD)
+- [ ] **Fase 4**: instalar apps desde un link (descarga por WiFi a la microSD), dos tipos:
+  - **Apps en script** (Lua): abren como ventanas de CardSisOs y usan su API (dibujo, teclado, WiFi, archivos)
+  - **Firmwares `.bin`**: se instalan en una partición aparte y corren en lugar del sistema; al reiniciar con una tecla se vuelve a CardSisOs
 - [ ] Futuro: monitor serial, Modbus, sensores Grove
 
 ## Teclado
