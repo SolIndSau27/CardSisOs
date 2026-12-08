@@ -72,7 +72,7 @@ static void onAnyEvent(arduino_event_id_t id, arduino_event_info_t info) {
 static volatile bool s_associated = false;   // el módem aceptó la contraseña
 static esp_err_t     s_beginErr   = ESP_OK;  // error al pedir la conexión
 static char          s_failBuf[40] = "";
-static bool          s_lowPowerTried = false;
+static int           s_tries = 0;         // formas probadas en esta ronda
 
 static void onAssociated(arduino_event_id_t, arduino_event_info_t) {
     s_associated = true;
@@ -106,6 +106,60 @@ static bool ensureRadio() {
 
 static constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;
 
+// --- Formas de conexión ------------------------------------------------------------
+// Algunos módems rechazan la asociación (motivo 203) con la configuración por
+// omisión. Se prueban variantes una tras otra y se recuerda la que funcionó:
+//   0  Arduino por omisión (WPA2/WPA3, PMF opcional, 802.11 b/g/n)
+//   1  punto de acceso fijo (BSSID + canal), WPA2, sin PMF
+//   2  igual que 1 pero sólo 802.11 b/g (sin "n")
+//   3  igual que 1, con PMF opcional y potencia de 11 dBm
+static constexpr int WIFI_MODES = 4;
+static int s_mode = 0;
+
+static void startModeCustom(int mode) {
+    const auto& cfg = settings::get();
+    WiFi.setAutoReconnect(false);            // los reintentos los manejamos aquí
+    esp_wifi_disconnect();
+    delay(100);
+
+    // Buscar el punto de acceso con esa red (el de mejor señal).
+    uint8_t bssid[6] = {0};
+    int ch = 0, auth = -1;
+    int n = WiFi.scanNetworks(false, false, false, 200, 0, cfg.wifiSsid);
+    for (int i = 0; i < n; ++i) {
+        if (WiFi.SSID(i) == cfg.wifiSsid) {
+            memcpy(bssid, WiFi.BSSID(i), 6);
+            ch = WiFi.channel(i);
+            auth = WiFi.encryptionType(i);
+            break;
+        }
+    }
+    WiFi.scanDelete();
+    logLine("modo %d: canal %d, seg %d", mode, ch, auth);
+
+    esp_wifi_set_protocol(WIFI_IF_STA, mode == 2 ? (WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G)
+                                                 : (WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N));
+    WiFi.setTxPower(mode == 3 ? WIFI_POWER_11dBm : WIFI_POWER_19_5dBm);
+
+    wifi_config_t conf;
+    memset(&conf, 0, sizeof(conf));
+    strncpy((char*)conf.sta.ssid, cfg.wifiSsid, sizeof(conf.sta.ssid));
+    strncpy((char*)conf.sta.password, cfg.wifiPass, sizeof(conf.sta.password));
+    if (ch > 0) {
+        conf.sta.bssid_set = 1;
+        memcpy(conf.sta.bssid, bssid, 6);
+        conf.sta.channel = ch;
+    }
+    conf.sta.threshold.authmode = cfg.wifiPass[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN;
+    conf.sta.pmf_cfg.capable = mode == 3;
+    conf.sta.pmf_cfg.required = false;
+    conf.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+    conf.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
+    s_beginErr = esp_wifi_set_config(WIFI_IF_STA, &conf);
+    if (s_beginErr == ESP_OK) s_beginErr = esp_wifi_connect();
+    if (s_beginErr != ESP_OK) logLine("modo %d: %s", mode, esp_err_to_name(s_beginErr));
+}
+
 static void startConnect() {
     const auto& cfg = settings::get();
     if (!cfg.wifiSsid[0]) { s_state = State::Off; return; }
@@ -114,6 +168,13 @@ static void startConnect() {
     s_associated = false;
     s_beginErr = ESP_OK;
     esp_wifi_scan_stop();                     // por si quedó un escaneo en curso
+    if (s_mode > 0) {
+        startModeCustom(s_mode);
+        s_state = s_beginErr == ESP_OK ? State::Connecting : State::Failed;
+        s_connectStart = millis();
+        return;
+    }
+    esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N);
     WiFi.setAutoReconnect(true);
     // Acepta también WPA (TKIP), que usan algunos módems viejos; Arduino
     // por omisión sólo acepta WPA2 o superior.
@@ -145,6 +206,8 @@ void begin() {
     WiFi.onEvent(onAnyEvent);            // todos los eventos, para la bitácora
     WiFi.onEvent(onDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     WiFi.onEvent(onAssociated, ARDUINO_EVENT_WIFI_STA_CONNECTED);
+    s_mode = settings::get().wifiMode % WIFI_MODES;
+    s_tries = 0;
     s_radioOk = ensureRadio();           // encendido desde el arranque (ver Kernel::begin)
     log_i("[wifi] radio %s", s_radioOk ? "listo" : "FALLÓ");
     startConnect();
@@ -174,20 +237,26 @@ void update(uint32_t now) {
             if (up) {
                 s_state = State::Connected;
                 s_justConnected = true;
+                logLine("conectado (modo %d)", s_mode);
+                s_tries = 0;
+                if (settings::get().wifiMode != s_mode) { settings::get().wifiMode = (uint8_t)s_mode; settings::save(); }
+                WiFi.setAutoReconnect(true);
                 const auto& cfg = settings::get();
                 sysclock::startNtp(cfg.ntpServer, cfg.tzPosix);
-            } else if (now - s_connectStart > CONNECT_TIMEOUT_MS) {
-                // Sin ningún evento: algunas placas ESP32-S3 sólo conectan con
-                // menos potencia de transmisión. Un reintento antes de fallar.
-                if (!s_lowPowerTried && s_lastReason == 0 && !s_associated) {
-                    s_lowPowerTried = true;
-                    logLine("sin respuesta: reintento a 11 dBm");
-                    WiFi.disconnect();
-                    delay(100);
-                    WiFi.setTxPower(WIFI_POWER_11dBm);
+            } else if (now - s_connectStart > 1500 &&
+                       (s_lastReason == WIFI_REASON_ASSOC_FAIL || s_lastReason == WIFI_REASON_ASSOC_EXPIRE ||
+                        s_lastReason == WIFI_REASON_CONNECTION_FAIL ||
+                        (s_lastReason == 0 && !s_associated && now - s_connectStart > CONNECT_TIMEOUT_MS))) {
+                // El módem rechazó la asociación o no respondió: probar la siguiente forma.
+                if (++s_tries < WIFI_MODES) {
+                    s_mode = (s_mode + 1) % WIFI_MODES;
+                    logLine("motivo %u: probando modo %d", (unsigned)s_lastReason, s_mode);
                     startConnect();
-                    break;
+                } else {
+                    logLine("ninguna forma funcionó");
+                    s_state = State::Failed;
                 }
+            } else if (now - s_connectStart > CONNECT_TIMEOUT_MS) {
                 logLine("tiempo agotado");
                 s_state = State::Failed;
             } else if (s_lastReason == WIFI_REASON_AUTH_FAIL || s_lastReason == WIFI_REASON_AUTH_EXPIRE ||
@@ -226,7 +295,10 @@ void logGet(int i, char* out, int n) {        // 0 = la más antigua
 }
 
 void connect(const char* ssid, const char* pass) {
-    s_lowPowerTried = false;
+    // Red nueva: empezar por el modo que funcionó antes (o el normal).
+    bool same = strcmp(ssid, settings::get().wifiSsid) == 0;
+    s_mode = same ? settings::get().wifiMode % WIFI_MODES : 0;
+    s_tries = 0;
     logLine("conectar a %.20s", ssid);
     auto& cfg = settings::get();
     strncpy(cfg.wifiSsid, ssid, sizeof(cfg.wifiSsid) - 1);

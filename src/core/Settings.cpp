@@ -19,6 +19,7 @@ void load() {
     s_values.volume     = p.getUChar("volume", s_values.volume);
     s_values.keyClick   = p.getBool("click", s_values.keyClick);
     s_values.uiStyle    = p.getUChar("style", s_values.uiStyle);
+    s_values.wifiMode   = p.getUChar("wmode", s_values.wifiMode);
     p.getString("tzName", s_values.tzName, sizeof(s_values.tzName));
     p.getString("tzPosix", s_values.tzPosix, sizeof(s_values.tzPosix));
     p.getString("ntp", s_values.ntpServer, sizeof(s_values.ntpServer));
@@ -34,6 +35,7 @@ void save() {
     p.putUChar("volume", s_values.volume);
     p.putBool("click", s_values.keyClick);
     p.putUChar("style", s_values.uiStyle);
+    p.putUChar("wmode", s_values.wifiMode);
     p.putString("tzName", s_values.tzName);
     p.putString("tzPosix", s_values.tzPosix);
     p.putString("ntp", s_values.ntpServer);
