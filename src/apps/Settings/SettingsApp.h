@@ -20,7 +20,7 @@ public:
     static void openUpdatesNext();
 
 private:
-    enum class Page : uint8_t { Main, Wifi, Password, Update };
+    enum class Page : uint8_t { Main, Wifi, Password, Update, Diag };
 
     void keyMain(const KeyEvent& e);
     void keyWifi(const KeyEvent& e);
@@ -31,6 +31,8 @@ private:
     void drawWifi(LovyanGFX& g, const Rect& a);
     void drawPassword(LovyanGFX& g, const Rect& a);
     void drawUpdate(LovyanGFX& g, const Rect& a);
+    void drawDiag(LovyanGFX& g, const Rect& a);
+    int  _lastLogCount = -1;
     void drawHeader(LovyanGFX& g, const Rect& a, const char* title, const char* hint);
 
     Page _page = Page::Main;

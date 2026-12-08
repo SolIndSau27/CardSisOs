@@ -10,6 +10,7 @@
 #include <WiFi.h>
 #include <esp_heap_caps.h>
 #include <esp_wifi.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -33,10 +34,45 @@ static char     s_diag[64] = "";          // diagnóstico del último fallo de e
 static bool     s_radioOk = false;
 static volatile uint8_t s_lastReason = 0;   // motivo de la última desconexión (wifi_err_reason_t)
 
+// --- Bitácora de diagnóstico (se ve en Configuración › Diagnóstico WiFi) ---
+static constexpr int LOG_LINES = 10;
+static char s_log[LOG_LINES][40];
+static int  s_logHead = 0, s_logCount = 0;
+static portMUX_TYPE s_logMux = portMUX_INITIALIZER_UNLOCKED;
+
+static void logLine(const char* fmt, ...) {
+    char buf[40];
+    int n = snprintf(buf, sizeof(buf), "%3u.%u ", (unsigned)(millis() / 1000), (unsigned)(millis() / 100 % 10));
+    va_list ap; va_start(ap, fmt);
+    vsnprintf(buf + n, sizeof(buf) - n, fmt, ap);
+    va_end(ap);
+    log_i("[wifi] %s", buf);
+    portENTER_CRITICAL(&s_logMux);
+    memcpy(s_log[s_logHead], buf, sizeof(buf));
+    s_logHead = (s_logHead + 1) % LOG_LINES;
+    if (s_logCount < LOG_LINES) ++s_logCount;
+    portEXIT_CRITICAL(&s_logMux);
+}
+
+static void onAnyEvent(arduino_event_id_t id, arduino_event_info_t info) {
+    switch (id) {
+        case ARDUINO_EVENT_WIFI_STA_START:        logLine("radio encendido"); break;
+        case ARDUINO_EVENT_WIFI_STA_STOP:         logLine("radio apagado"); break;
+        case ARDUINO_EVENT_WIFI_STA_CONNECTED:    logLine("asociado, canal %u", info.wifi_sta_connected.channel); break;
+        case ARDUINO_EVENT_WIFI_STA_DISCONNECTED: logLine("desconexión, motivo %u", info.wifi_sta_disconnected.reason); break;
+        case ARDUINO_EVENT_WIFI_STA_GOT_IP:       logLine("IP recibida"); break;
+        case ARDUINO_EVENT_WIFI_STA_LOST_IP:      logLine("IP perdida"); break;
+        case ARDUINO_EVENT_WIFI_SCAN_DONE:        logLine("escaneo listo: %u redes", info.wifi_scan_done.number); break;
+        case ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE: logLine("cambio de seguridad"); break;
+        default:                                  logLine("evento %d", (int)id); break;
+    }
+}
+
 // Fases de la conexión, para explicar en qué paso se atoró.
 static volatile bool s_associated = false;   // el módem aceptó la contraseña
 static esp_err_t     s_beginErr   = ESP_OK;  // error al pedir la conexión
 static char          s_failBuf[40] = "";
+static bool          s_lowPowerTried = false;
 
 static void onAssociated(arduino_event_id_t, arduino_event_info_t) {
     s_associated = true;
@@ -83,7 +119,7 @@ static void startConnect() {
     // por omisión sólo acepta WPA2 o superior.
     WiFi.setMinSecurity(cfg.wifiPass[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN);
     wl_status_t r = WiFi.begin(cfg.wifiSsid, cfg.wifiPass);
-    log_i("[wifi] begin(%s) = %d", cfg.wifiSsid, (int)r);
+    logLine("begin = %d (%u car. clave)", (int)r, (unsigned)strlen(cfg.wifiPass));
     if (r == WL_CONNECT_FAILED) {
         // Segundo intento directo con el ESP-IDF para conocer el error exacto.
         wifi_config_t conf;
@@ -98,7 +134,7 @@ static void startConnect() {
         delay(50);
         s_beginErr = esp_wifi_set_config(WIFI_IF_STA, &conf);
         if (s_beginErr == ESP_OK) s_beginErr = esp_wifi_connect();
-        log_i("[wifi] conexión directa: %s", esp_err_to_name(s_beginErr));
+        logLine("directo: %s", esp_err_to_name(s_beginErr));
     }
     s_state = s_beginErr == ESP_OK ? State::Connecting : State::Failed;
     s_connectStart = millis();
@@ -106,6 +142,7 @@ static void startConnect() {
 
 void begin() {
     WiFi.persistent(false);              // la red se guarda en nuestra NVS, no en la del WiFi
+    WiFi.onEvent(onAnyEvent);            // todos los eventos, para la bitácora
     WiFi.onEvent(onDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     WiFi.onEvent(onAssociated, ARDUINO_EVENT_WIFI_STA_CONNECTED);
     s_radioOk = ensureRadio();           // encendido desde el arranque (ver Kernel::begin)
@@ -140,6 +177,18 @@ void update(uint32_t now) {
                 const auto& cfg = settings::get();
                 sysclock::startNtp(cfg.ntpServer, cfg.tzPosix);
             } else if (now - s_connectStart > CONNECT_TIMEOUT_MS) {
+                // Sin ningún evento: algunas placas ESP32-S3 sólo conectan con
+                // menos potencia de transmisión. Un reintento antes de fallar.
+                if (!s_lowPowerTried && s_lastReason == 0 && !s_associated) {
+                    s_lowPowerTried = true;
+                    logLine("sin respuesta: reintento a 11 dBm");
+                    WiFi.disconnect();
+                    delay(100);
+                    WiFi.setTxPower(WIFI_POWER_11dBm);
+                    startConnect();
+                    break;
+                }
+                logLine("tiempo agotado");
                 s_state = State::Failed;
             } else if (s_lastReason == WIFI_REASON_AUTH_FAIL || s_lastReason == WIFI_REASON_AUTH_EXPIRE ||
                        s_lastReason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT ||
@@ -167,7 +216,18 @@ bool justConnected() {
     return j;
 }
 
+int logCount() { return s_logCount; }
+void logGet(int i, char* out, int n) {        // 0 = la más antigua
+    portENTER_CRITICAL(&s_logMux);
+    int idx = (s_logHead - s_logCount + i + LOG_LINES) % LOG_LINES;
+    strncpy(out, s_log[idx], n);
+    portEXIT_CRITICAL(&s_logMux);
+    out[n - 1] = 0;
+}
+
 void connect(const char* ssid, const char* pass) {
+    s_lowPowerTried = false;
+    logLine("conectar a %.20s", ssid);
     auto& cfg = settings::get();
     strncpy(cfg.wifiSsid, ssid, sizeof(cfg.wifiSsid) - 1);
     cfg.wifiSsid[sizeof(cfg.wifiSsid) - 1] = 0;

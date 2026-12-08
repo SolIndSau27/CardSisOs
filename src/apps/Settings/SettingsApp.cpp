@@ -24,7 +24,7 @@ static bool s_openUpdates = false;
 
 void SettingsApp::openUpdatesNext() { s_openUpdates = true; }
 
-enum MainItem { M_WIFI, M_UPDATE, M_STYLE, M_BRIGHT, M_VOLUME, M_CLICK, M_COUNT };
+enum MainItem { M_WIFI, M_UPDATE, M_STYLE, M_BRIGHT, M_VOLUME, M_CLICK, M_DIAG, M_COUNT };
 
 static const char* styleName(uint8_t s) {
     switch (s) { case 1: return "Naranja"; case 2: return "Clásico"; default: return "Carbón"; }
@@ -46,6 +46,7 @@ void SettingsApp::onKey(const KeyEvent& e) {
         case Page::Wifi:     keyWifi(e); break;
         case Page::Password: keyPassword(e); break;
         case Page::Update:   keyUpdate(e); break;
+        case Page::Diag:     if (e.navBack() || e.key == Key::Enter) { _page = Page::Main; _sel = M_DIAG; } break;
     }
     requestRedraw();
 }
@@ -93,6 +94,9 @@ void SettingsApp::keyMain(const KeyEvent& e) {
         case M_CLICK:
             cfg.keyClick = !cfg.keyClick;
             break;
+        case M_DIAG:
+            if (e.key == Key::Enter) _page = Page::Diag;
+            return;
     }
     settings::save();
 }
@@ -185,6 +189,8 @@ void SettingsApp::onTick(uint32_t now) {
         requestRedraw();
     }
     if (_page == Page::Password && now - _lastBlink > 500) { _lastBlink = now; requestRedraw(); }
+    if (_page == Page::Diag && net::logCount() != _lastLogCount) { _lastLogCount = net::logCount(); requestRedraw(); }
+    if (_page == Page::Diag && now - _lastBlink > 1000) { _lastBlink = now; requestRedraw(); }
 }
 
 // --- Dibujo ----------------------------------------------------------------------------
@@ -195,6 +201,7 @@ void SettingsApp::onDraw(LovyanGFX& g, const Rect& a) {
         case Page::Wifi:     drawWifi(g, a); break;
         case Page::Password: drawPassword(g, a); break;
         case Page::Update:   drawUpdate(g, a); break;
+        case Page::Diag:     drawDiag(g, a); break;
     }
 }
 
@@ -271,6 +278,7 @@ void SettingsApp::drawMain(LovyanGFX& g, const Rect& a) {
                 if (cfg.volume) drawLevel(g, a, y, sel, cfg.volume);
                 break;
             case M_CLICK:  drawRow(g, a, y, sel, "Sonido de teclas", cfg.keyClick ? "Sí" : "No"); break;
+            case M_DIAG:   drawRow(g, a, y, sel, "Diagnóstico WiFi", nullptr); break;
         }
     }
 }
@@ -415,5 +423,27 @@ void SettingsApp::drawUpdate(LovyanGFX& g, const Rect& a) {
         g.setTextDatum(lgfx::textdatum_t::bottom_left);
         g.setTextColor(theme::ORANGE);
         ui::drawText(g, action, x, a.y + a.h - 4);
+    }
+}
+
+void SettingsApp::drawDiag(LovyanGFX& g, const Rect& a) {
+    char hdr[40];
+    snprintf(hdr, sizeof(hdr), "%s", net::state() == net::State::Connected ? "Conectado" :
+             net::state() == net::State::Connecting ? "Conectando…" :
+             net::state() == net::State::Failed ? net::failReason() : "Apagado");
+    drawHeader(g, a, "Diagnóstico", hdr);
+    g.setTextDatum(lgfx::textdatum_t::top_left);
+    int n = net::logCount();
+    int y = a.y + HEAD_H + 3;
+    if (n == 0) {
+        g.setTextColor(theme::windowFgDim());
+        ui::drawText(g, "Sin eventos todavía", a.x + 4, y);
+        return;
+    }
+    char line[44];
+    for (int i = 0; i < n; ++i, y += 9) {
+        net::logGet(i, line, sizeof(line));
+        g.setTextColor(i == n - 1 ? theme::windowFg() : theme::windowFgDim());
+        ui::drawTextFit(g, line, a.x + 2, y, a.w - 4);
     }
 }

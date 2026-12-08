@@ -38,6 +38,8 @@ const char* scanSsid(int i);
 int   scanRssi(int i);
 bool  scanOpen(int i);                           // sin contraseña
 int   scanError();                               // 0 = bien; <0 = falló el escaneo
+int   logCount();                                // bitácora de diagnóstico
+void  logGet(int i, char* out, int n);           // 0 = línea más antigua
 const char* failReason();                        // motivo en español si no se pudo conectar
 const char* scanDiag();                          // motivo del fallo (texto), "" si no hay
 
