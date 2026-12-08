@@ -26,6 +26,7 @@ static const BoardConfig kBoards[] = {
 static const BoardConfig* s_board = &kBoards[0];
 static uint8_t  s_brightness = 128;
 static uint8_t  s_volume     = 96;
+static uint8_t  s_rotation   = 1;
 static bool     s_sdMounted  = false;
 static SPIClass s_sdSpi(HSPI);
 
@@ -81,6 +82,12 @@ void setBrightness(uint8_t level) {
     M5.Display.setBrightness(level);
 }
 uint8_t brightness() { return s_brightness; }
+
+void setRotation(uint8_t r) {
+    s_rotation = r & 3;
+    M5.Display.setRotation(s_rotation);
+}
+uint8_t rotation() { return s_rotation; }
 
 void setVolume(uint8_t level) {
     s_volume = level;

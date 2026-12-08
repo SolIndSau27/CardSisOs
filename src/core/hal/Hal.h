@@ -44,6 +44,8 @@ const BoardConfig& board();
 LovyanGFX& display();
 void     setBrightness(uint8_t level);   // 0..255
 uint8_t  brightness();
+void     setRotation(uint8_t r);         // 0..3 (1 y 3 = horizontal)
+uint8_t  rotation();
 
 // --- Audio -------------------------------------------------------------------
 void     setVolume(uint8_t level);       // 0..255
