@@ -28,6 +28,11 @@ on:
         description: "Notas de la versión (se muestran en el Cardputer)"
         required: false
 
+# Una publicación a la vez (si se suben varios cambios seguidos).
+concurrency:
+  group: publicar-version
+  cancel-in-progress: false
+
 env:
   RELEASES_REPO: SolIndSau27/cardsisos-releases
 
