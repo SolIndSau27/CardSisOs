@@ -1,0 +1,41 @@
+/*
+ * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * © 2026 Soluciones Saucedo · solucionessaucedo.com
+ *
+ * apps/AppRegistry.cpp — Registro de apps. Agregar una app = agregar una fila.
+ *
+ * En la Fase 1 las fábricas están en nullptr: el escritorio muestra los
+ * íconos y avisa que la app llega en una fase posterior.
+ */
+#include "AppRegistry.h"
+#include <string.h>
+
+using ui::Icon;
+
+static const AppInfo kApps[] = {
+    // id          título                     etiqueta     ícono               categoría               escritorio  fábrica
+    { "files",     "Explorador de archivos",  "Archivos",  Icon::Files,        AppCategory::System,     true,  nullptr },
+    { "notepad",   "Bloc de notas",           "Notas",     Icon::Notepad,      AppCategory::Tools,      true,  nullptr },
+    { "terminal",  "Terminal",                "Terminal",  Icon::Terminal,     AppCategory::System,     true,  nullptr },
+    { "calc",      "Calculadora",             "Calcular",  Icon::Calculator,   AppCategory::Tools,      true,  nullptr },
+    { "settings",  "Configuración",           "Config.",   Icon::Settings,     AppCategory::System,     true,  nullptr },
+    { "taskmgr",   "Administrador de tareas", "Tareas",    Icon::TaskManager,  AppCategory::System,     true,  nullptr },
+    { "about",     "Acerca de",               "Acerca de", Icon::About,        AppCategory::System,     true,  nullptr },
+    // Automatización industrial (esqueleto para versiones futuras)
+    { "serialmon", "Monitor serial",          "Serial",    Icon::SerialMonitor,AppCategory::Industrial, true,  nullptr },
+    { "modbus",    "Modbus RTU/TCP",          "Modbus",    Icon::Modbus,       AppCategory::Industrial, false, nullptr },
+    { "sensors",   "Sensores Grove",          "Sensores",  Icon::Sensor,       AppCategory::Industrial, false, nullptr },
+};
+
+namespace apps {
+
+int count() { return (int)(sizeof(kApps) / sizeof(kApps[0])); }
+
+const AppInfo& at(int i) { return kApps[i]; }
+
+const AppInfo* find(const char* id) {
+    for (const auto& a : kApps) if (strcmp(a.id, id) == 0) return &a;
+    return nullptr;
+}
+
+}  // namespace apps

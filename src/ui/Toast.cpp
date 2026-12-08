@@ -1,0 +1,40 @@
+/*
+ * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * © 2026 Soluciones Saucedo · solucionessaucedo.com
+ *
+ * ui/Toast.cpp
+ */
+#include "Toast.h"
+#include "Text.h"
+#include "core/Theme.h"
+#include <Arduino.h>
+#include <M5GFX.h>
+#include <string.h>
+
+
+void Toast::show(const char* s, uint32_t durationMs) {
+    strncpy(_text, s, sizeof(_text) - 1);
+    _text[sizeof(_text) - 1] = 0;
+    _until = millis() + durationMs;
+    if (_until == 0) _until = 1;
+}
+
+bool Toast::expired(uint32_t now) {
+    if (_until && (int32_t)(_until - now) <= 0) { _until = 0; return true; }
+    return false;
+}
+
+void Toast::draw(LovyanGFX& g, uint32_t now) {
+    if (!visible(now)) return;
+    int w = ui::textWidth(_text) + 14;
+    if (w > theme::SCREEN_W - 8) w = theme::SCREEN_W - 8;
+    int h = 15;
+    int x = (theme::SCREEN_W - w) / 2;
+    int y = theme::DESKTOP_H - h - 4;
+    g.fillRoundRect(x + 2, y + 2, w, h, 4, theme::BLACK);            // sombra
+    g.fillRoundRect(x, y, w, h, 4, theme::CHARCOAL_DARK);
+    g.drawRoundRect(x, y, w, h, 4, theme::ORANGE);
+    g.setTextDatum(lgfx::textdatum_t::middle_center);
+    g.setTextColor(theme::WHITE);
+    ui::drawTextFit(g, _text, theme::SCREEN_W / 2, y + h / 2 + 1, w - 8);
+}

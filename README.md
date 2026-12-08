@@ -1,0 +1,127 @@
+<!-- © 2026 Soluciones Saucedo · solucionessaucedo.com -->
+
+# SaucedoOS
+
+**Shell estilo Windows para M5Stack Cardputer**
+by **Soluciones Saucedo**: [solucionessaucedo.com](https://solucionessaucedo.com) · 614 712 8301 · ventas@solucionessaucedo.com
+
+![Arranque](docs/img/splash_1600.png)
+![Escritorio](docs/img/desktop.png)
+
+---
+
+## Hardware soportado
+
+| Modelo | Teclado | Audio | Estado |
+|---|---|---|---|
+| **Cardputer ADV (v1.1)** | TCA8418 (I2C) | Códec ES8311 | Objetivo principal |
+| Cardputer original | Matriz GPIO (74HC138) | NS4168 | Compatible (mismo firmware) |
+
+El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
+`src/core/hal/`; el resto del sistema no sabe qué Cardputer está usando.
+
+## Estado del proyecto
+
+- [x] **Fase 1**: estructura, HAL, splash animado, escritorio, barra de tareas
+- [ ] **Fase 2**: gestor de ventanas, menú Inicio, Alt+Tab
+- [ ] **Fase 3**: apps (Archivos, Notas, Configuración, Terminal, Calculadora, Tareas, Acerca de)
+- [ ] Futuro: monitor serial, Modbus, sensores Grove
+
+## Teclado
+
+| Acción | Teclas |
+|---|---|
+| Flechas | `Fn` + `;` `.` `,` `/`  (en escritorio y menús también sin `Fn`) |
+| Abrir | `Enter` |
+| Menú Inicio | `Opt` (tocar y soltar) · `Fn` + `Espacio` · botón lateral `G0` |
+| Esc | `Fn` + `` ` `` |
+| Suprimir | `Fn` + `Backspace` |
+| Cambiar ventana | `Alt` + `Tab` (Fase 2) |
+
+## Cómo compilar y flashear (sin permisos de administrador)
+
+Todo se instala a nivel de usuario.
+
+### Opción A: VS Code + PlatformIO (recomendada)
+
+1. Instala [VS Code](https://code.visualstudio.com/) con el instalador **"User Installer"** (no pide administrador).
+2. En VS Code abre Extensiones (`Ctrl+Shift+X`), busca **PlatformIO IDE** e instálala.
+   La primera vez descarga sus herramientas en tu carpeta de usuario (`~/.platformio`).
+3. `Archivo → Abrir carpeta…` y elige la carpeta de este repositorio.
+4. Conecta el Cardputer por USB-C.
+5. En la barra inferior de PlatformIO pulsa **✓ Build** y después **→ Upload**.
+   La primera compilación descarga el toolchain del ESP32-S3 (unos minutos).
+
+### Opción B: línea de comandos
+
+```bash
+python -m pip install --user platformio
+pio run                 # compilar
+pio run -t upload       # flashear
+pio device monitor      # ver mensajes por USB (115200)
+```
+
+### Si la PC no detecta el Cardputer
+
+Windows 10/11, macOS y Linux usan su controlador USB-CDC integrado; no hace falta
+instalar nada. Si la subida falla:
+
+1. Apaga el Cardputer.
+2. Mantén presionado el botón **G0** (lateral) y conecta el cable USB.
+3. Suelta G0 y vuelve a pulsar **Upload**.
+4. Al terminar, presiona el botón de reset (o desconecta y conecta).
+
+En Linux, si aparece "permission denied" en `/dev/ttyACM0`, tu usuario debe estar
+en el grupo `dialout` (eso sí requiere que alguien con admin lo agregue una vez).
+
+## Estructura
+
+```
+src/
+  main.cpp            Punto de entrada (sólo llama al kernel)
+  core/
+    Kernel.*          Arranque, bucle principal, eventos, doble buffer
+    Settings.*        Configuración persistente (NVS)
+    Clock.*           Hora y zona horaria America/Chihuahua
+    Theme.h           Paleta Soluciones Saucedo y medidas
+    Version.h         Versión y datos de la marca
+    hal/              Capa de hardware (único código que conoce el modelo)
+      Hal.*           Pantalla, audio, batería, microSD, sistema
+      Input.*         Teclado físico -> KeyEvent (flechas, Inicio, Alt+Tab…)
+      KeyEvent.h      Evento de teclado que reciben las apps
+  ui/                 Widgets: Logo, Splash, Desktop, Taskbar, Toast, Icons, Text
+  apps/
+    App.h             Interfaz común: onOpen / onKey / onDraw / onTick / onClose
+    AppRegistry.*     Catálogo de apps (agregar una app = agregar una fila)
+data/                 Assets para la microSD / LittleFS
+tools/preview/        Renderizador de capturas en PC (usa el mismo código de UI)
+docs/img/             Capturas
+```
+
+### Agregar una app
+
+1. Crea `src/apps/MiApp/MiApp.h/.cpp` con una clase que herede de `App`.
+2. Implementa `onKey()` y `onDraw()`.
+3. Agrega una fila en `src/apps/AppRegistry.cpp`.
+
+## Decisiones técnicas
+
+- **Doble buffer**: un sprite de 240×135×16 bits (~64 KB de RAM interna) se dibuja
+  completo y se envía a la pantalla de una vez. No hay parpadeo y sólo se
+  redibuja cuando algo cambia.
+- **Texto en español sin fuentes pesadas**: la fuente Font0 (6×8) trae CP437, que
+  incluye á é í ó ú ñ ü ¿ ¡. `ui/Text.cpp` convierte de UTF-8 a CP437.
+- **Logo e íconos con primitivas**: se dibujan con arcos y rectángulos; no ocupan
+  flash como imágenes y escalan a cualquier tamaño.
+- **Particiones**: `default_8MB.csv` (2 × 3.3 MB de app para OTA + 1.5 MB de datos).
+
+## Capturas sin hardware
+
+```bash
+pio run                       # una vez, para descargar M5GFX
+tools/preview/build.sh        # genera PNG en tools/preview/out/
+```
+
+---
+
+© 2026 Soluciones Saucedo. Todos los derechos reservados.
