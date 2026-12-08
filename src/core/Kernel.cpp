@@ -193,6 +193,7 @@ void begin() {
     hal::beep(1800, 40);
     if (!sd) notify("Inserta una microSD para usar archivos");
 
+    Serial.printf("[%s %s] pantalla %dx%d\n", CARDSISOS_NAME, CARDSISOS_VERSION, (int)M5.Display.width(), (int)M5.Display.height());
     Serial.printf("[%s %s] %s, heap libre %u B\n", CARDSISOS_NAME, CARDSISOS_VERSION,
                   hal::board().name, (unsigned)hal::freeHeap());
     s_dirty = true;

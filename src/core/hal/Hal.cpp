@@ -57,7 +57,9 @@ void begin() {
         default:                                s_board = &kBoards[0]; break;
     }
 
-    M5.Display.setRotation(1);
+    // En el Cardputer ADV la imagen sale girada con la rotación 1 de los
+    // ejemplos de M5Stack; la rotación 0 (90° a la izquierda) la deja derecha.
+    M5.Display.setRotation(0);
     M5.Display.setBrightness(s_brightness);
     M5.Speaker.setVolume(s_volume);
 
