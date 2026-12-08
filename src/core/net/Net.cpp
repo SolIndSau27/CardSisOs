@@ -225,6 +225,9 @@ void begin() {
     startConnect();
 }
 
+static void radioRestart();
+static esp_err_t beginIdfScan();
+
 void update(uint32_t now) {
     if (s_scanning) {
         const uint32_t el = now - s_scanStart;
