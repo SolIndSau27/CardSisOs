@@ -8,6 +8,8 @@
  * Esc (o Backspace) regresa a la página anterior o cierra la app.
  */
 #include "SettingsApp.h"
+#include "core/WindowManager.h"
+#include "core/Kernel.h"
 #include "core/Settings.h"
 #include "core/Theme.h"
 #include "core/Version.h"
@@ -72,7 +74,7 @@ void SettingsApp::keyMain(const KeyEvent& e) {
                 _page = Page::Update;
                 auto st = updater::state();
                 if (st == updater::State::Idle || st == updater::State::Error || st == updater::State::UpToDate)
-                    updater::checkAsync();
+                    { freeForUpdate(); updater::checkAsync(); }
             }
             return;
         case M_STYLE:
@@ -173,15 +175,26 @@ void SettingsApp::keyPassword(const KeyEvent& e) {
     if (e.key == Key::Char && l + 1 < sizeof(_pass)) { _pass[l] = e.ch; _pass[l + 1] = 0; }
 }
 
+// La conexión segura necesita ~45 KB libres: se cierran las demás apps
+// (salvo las que tienen trabajo sin guardar) antes de buscar o instalar.
+void SettingsApp::freeForUpdate() {
+    int n = wm::freeMemory(this);
+    if (n) {
+        char m[56];
+        snprintf(m, sizeof(m), "Se cerraron %d apps para liberar memoria", n);
+        kernel::notify(m);
+    }
+}
+
 void SettingsApp::keyUpdate(const KeyEvent& e) {
     if (e.navBack()) { _page = Page::Main; _sel = M_UPDATE; return; }
     if (e.key != Key::Enter) return;
     switch (updater::state()) {
-        case updater::State::Available:     updater::installAsync(); break;
+        case updater::State::Available:     freeForUpdate(); updater::installAsync(); break;
         case updater::State::ReadyToReboot: hal::reboot(); break;
         case updater::State::Checking:
         case updater::State::Downloading:   break;
-        default:                            updater::checkAsync(); break;
+        default:                            freeForUpdate(); updater::checkAsync(); break;
     }
 }
 

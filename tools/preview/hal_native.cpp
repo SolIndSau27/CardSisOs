@@ -144,3 +144,4 @@ int userCount() { return 2; }
 const AppInfo& userAt(int i) { return kUser[i]; }
 const char* userPath(const AppInfo*) { return nullptr; }
 }
+namespace kernel { void notify(const char*) {} }

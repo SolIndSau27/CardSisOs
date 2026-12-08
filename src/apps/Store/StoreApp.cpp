@@ -52,6 +52,7 @@ struct CatItem {
 
 class StoreApp : public App {
 public:
+    ~StoreApp() override { free(_cat); }
     void onOpen() override { loadCatalog(); }
     void onKey(const KeyEvent& e) override;
     void onTick(uint32_t now) override;
@@ -147,6 +148,7 @@ void StoreApp::loadCatalog() {
     if (!net::connected()) { setStatus("Conéctate a WiFi para ver el catálogo", true); return; }
     char url[160];
     snprintf(url, sizeof(url), "%sapps.json", CATALOG_BASE);
+    wm::freeMemory(this);
     if (!http::startAsync(url, 12 * 1024)) { setStatus("Hay otra descarga en curso", true); return; }
     _job = Job::Catalog;
     setStatus("Cargando catálogo…", false);
@@ -156,6 +158,7 @@ void StoreApp::install(const char* url, const char* id) {
     if (_job != Job::None) return;
     if (!hal::sdMounted()) { setStatus("Inserta una microSD para instalar apps", true); return; }
     if (!net::connected()) { setStatus("Conéctate a WiFi para descargar", true); return; }
+    wm::freeMemory(this);
     if (!http::startAsync(url, MAX_APP)) { setStatus("Hay otra descarga en curso", true); return; }
     _job = Job::Install;
     snprintf(_jobId, sizeof(_jobId), "%s", id);

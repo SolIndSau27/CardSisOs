@@ -36,7 +36,7 @@ static int getImpl(const char* url, char* buf, char** pbuf, size_t max, size_t* 
     if (!net::connected()) { snprintf(err, errLen, "Sin WiFi"); return -1; }
     const bool tls = strncmp(url, "https://", 8) == 0;
     if (strncmp(url, "http://", 7) != 0 && !tls) { snprintf(err, errLen, "El enlace debe empezar con http(s)://"); return -2; }
-    if (tls && hal::freeHeap() < MIN_HEAP_TLS) { snprintf(err, errLen, "Poca memoria: cierra otras apps"); return -3; }
+    if (tls && hal::freeHeap() < MIN_HEAP_TLS) { snprintf(err, errLen, "Poca memoria (%uK): reinicia el Cardputer", (unsigned)(hal::freeHeap() / 1024)); return -3; }
 
     WiFiClientSecure secure;
     WiFiClient plain;

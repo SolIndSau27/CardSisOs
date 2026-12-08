@@ -38,6 +38,9 @@ enum class OpenResult : uint8_t { Opened, Focused, TooMany, NoMemory, NotAvailab
 
 OpenResult open(const AppInfo& info);      // abre o, si ya está abierta, enfoca
 void close(int index);
+// Cierra las demás ventanas (salvo keep y las que tienen trabajo sin guardar)
+// para liberar memoria. Devuelve cuántas cerró.
+int  freeMemory(const App* keep);
 void closeFocused();
 void minimizeFocused();
 void showDesktop();                         // minimiza todas

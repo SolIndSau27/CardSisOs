@@ -25,6 +25,7 @@ private:
     void keyMain(const KeyEvent& e);
     void keyWifi(const KeyEvent& e);
     void keyPassword(const KeyEvent& e);
+    void freeForUpdate();
     void keyUpdate(const KeyEvent& e);
 
     void drawMain(LovyanGFX& g, const Rect& a);

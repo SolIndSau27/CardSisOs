@@ -10,6 +10,7 @@
 
 class NotepadApp : public App {
 public:
+    bool hasUnsavedWork() const override { return _modified; }
     static App* create() { return new NotepadApp(); }
     // Archivo a abrir (lo usa el Explorador antes de abrir o enfocar el Bloc).
     static void openFile(const char* path);

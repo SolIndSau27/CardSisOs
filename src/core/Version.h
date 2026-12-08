@@ -7,10 +7,10 @@
 #pragma once
 
 #define CARDSISOS_NAME        "CardSisOs"
-#define CARDSISOS_VERSION     "0.9.2"
+#define CARDSISOS_VERSION     "0.9.3"
 #define CARDSISOS_PHASE       "Fase 3"
 // Nota que ve el usuario al buscar actualizaciones (máx. ~90 caracteres).
-#define CARDSISOS_NOTES "HTTPS más confiable en hotspots de teléfono y la Tienda reserva memoria después de conectar"
+#define CARDSISOS_NOTES "Antes de actualizar o descargar se cierran las apps abiertas para liberar memoria"
 
 #define BRAND_COMPANY         "Soluciones Saucedo"
 #define BRAND_BYLINE          "by Soluciones Saucedo"

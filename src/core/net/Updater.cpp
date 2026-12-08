@@ -9,6 +9,7 @@
 #include "core/Version.h"
 #include <Arduino.h>
 #include <HTTPClient.h>
+#include <esp_heap_caps.h>
 #include <Update.h>
 #include <WiFiClientSecure.h>
 #include <esp_ota_ops.h>
@@ -88,7 +89,19 @@ static void beginHttps(HTTPClient& http, WiFiClientSecure& client, const char* u
     http.begin(client, url);
 }
 
+// La conexión segura (TLS) necesita ~45 KB libres y bloques de 16 KB.
+static bool enoughMemory() {
+    uint32_t freeK = heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024;
+    uint32_t blockK = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024;
+    if (freeK >= 48 && blockK >= 18) return true;
+    char msg[64];
+    snprintf(msg, sizeof(msg), "Poca memoria (%uK, bloque %uK): reinicia y actualiza primero", (unsigned)freeK, (unsigned)blockK);
+    fail(msg);
+    return false;
+}
+
 static void checkTask(void*) {
+    if (!enoughMemory()) { s_task = nullptr; vTaskDelete(nullptr); return; }
     WiFiClientSecure client;
     HTTPClient http;
     // Hasta 3 intentos: con hotspots de teléfono la primera conexión a veces falla.
@@ -134,6 +147,7 @@ static void checkTask(void*) {
 }
 
 static void installTask(void*) {
+    if (!enoughMemory()) { s_task = nullptr; vTaskDelete(nullptr); return; }
     WiFiClientSecure client;
     HTTPClient http;
     beginHttps(http, client, s_url);

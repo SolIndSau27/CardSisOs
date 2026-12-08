@@ -128,6 +128,21 @@ void close(int i) {
 
 void closeFocused()    { close(focused()); }
 
+int freeMemory(const App* keep) {
+    int n = 0;
+    for (int i = s_count - 1; i >= 0; --i) {
+        App* a = s_win[i].app;
+        if (a == keep || a->hasUnsavedWork()) continue;
+        a->onClose();
+        delete a;
+        for (int k = i; k < s_count - 1; ++k) s_win[k] = s_win[k + 1];
+        s_win[--s_count] = Window();
+        ++n;
+    }
+    if (n) s_dirty = true;
+    return n;
+}
+
 void minimizeFocused() {
     int f = focused();
     if (f < 0) return;

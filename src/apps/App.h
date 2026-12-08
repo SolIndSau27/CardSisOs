@@ -35,6 +35,10 @@ public:
     virtual bool wantsKeyUp() const    { return false; }
     virtual bool wantsKeyClick() const { return true; }
 
+    // true si cerrar la app perdería trabajo (p. ej. texto sin guardar): el
+    // sistema no la cierra sola cuando necesita memoria.
+    virtual bool hasUnsavedWork() const { return false; }
+
     // Utilidades para la app --------------------------------------------------
     void requestRedraw()       { _dirty = true; }
     void requestClose()        { _closeRequested = true; }
