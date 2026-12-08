@@ -24,7 +24,7 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 
 - [x] **Fase 1**: estructura, HAL, splash animado, escritorio, barra de tareas
 - [x] **Fase 2**: gestor de ventanas, menú Inicio con búsqueda, Alt+Tab, 3 estilos de interfaz, app Acerca de, modo dev
-- [ ] **Fase 3**: apps (Archivos, Notas, Configuración + WiFi, Terminal, Calculadora, Tareas)
+- [ ] **Fase 3** (en curso): ~~Configuración + WiFi~~ ✓, ~~actualización por WiFi~~ ✓, Archivos, Notas, Terminal, Calculadora, Tareas
 - [ ] **Fase 4**: instalar apps desde un link (descarga por WiFi a la microSD), dos tipos:
   - **Apps en script** (Lua): abren como ventanas de CardSisOs y usan su API (dibujo, teclado, WiFi, archivos)
   - **Firmwares `.bin`**: se instalan en una partición aparte y corren en lugar del sistema; al reiniciar con una tecla se vuelve a CardSisOs
@@ -80,6 +80,28 @@ instalar nada. Si la subida falla:
 
 En Linux, si aparece "permission denied" en `/dev/ttyACM0`, tu usuario debe estar
 en el grupo `dialout` (eso sí requiere que alguien con admin lo agregue una vez).
+
+## Actualizaciones por WiFi
+
+1. En el Cardputer: **Inicio › Configuración › WiFi**, elige tu red y escribe la contraseña.
+2. Al conectarse, CardSisOs revisa si hay versión nueva y muestra un aviso.
+3. **Configuración › Actualizaciones › Enter** descarga e instala; luego **Enter** reinicia.
+
+La versión nueva se escribe en la otra partición de app mientras la actual sigue
+funcionando. Si la nueva no llega al escritorio, el equipo regresa solo a la anterior.
+
+### Publicar una versión (desarrolladores)
+
+1. Sube `CARDSISOS_VERSION` en `src/core/Version.h`.
+2. Crea y sube la etiqueta: `git tag v0.3.1 && git push origin v0.3.1`.
+3. GitHub Actions compila y publica en
+   [cardsisos-releases](https://github.com/SolIndSau27/cardsisos-releases)
+   (`firmware.bin`, `manifest.json` y la imagen completa para instalar por USB).
+
+Configuración inicial (una sola vez):
+- `cardsisos-releases` debe ser **público** (el Cardputer descarga sin contraseña).
+- Secreto `RELEASES_TOKEN` en este repositorio: token con permiso
+  *Contents: Read and write* sobre `cardsisos-releases`.
 
 ## Estructura
 

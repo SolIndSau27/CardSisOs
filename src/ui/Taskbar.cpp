@@ -12,6 +12,7 @@
 #include "core/Clock.h"
 #include "core/Theme.h"
 #include "core/hal/Hal.h"
+#include "core/net/Net.h"
 #include <M5GFX.h>
 #include <stdio.h>
 #include <string.h>
@@ -21,6 +22,7 @@ static constexpr int Y0       = theme::SCREEN_H - theme::TASKBAR_H;
 static constexpr int START_W  = 56;
 static constexpr int CLOCK_W  = 32;
 static constexpr int BATT_W   = 42;
+static constexpr int WIFI_W   = 11;
 
 bool Taskbar::needsRefresh() const {
     char clk[8];
@@ -101,7 +103,20 @@ void Taskbar::draw(LovyanGFX& g, bool startOpen, const TaskbarItem* items, int c
 
     // Apps abiertas
     int x0 = START_W + 2;
-    int x1 = theme::SCREEN_W - CLOCK_W - BATT_W - 6;
+    // WiFi: tres arcos; gris mientras conecta, nada si está apagado.
+    if (net::state() != net::State::Off) {
+        int wx = theme::SCREEN_W - CLOCK_W - BATT_W - WIFI_W - 2, wy = Y0 + 12;
+        bool ok = net::connected();
+        int bars = ok ? (net::rssi() > -60 ? 3 : net::rssi() > -75 ? 2 : 1) : 0;
+        uint16_t on = classic ? theme::BLACK : theme::WHITE, off = classic ? theme::GRAY : theme::GRAY_DARK;
+        g.fillCircle(wx + 5, wy - 1, 1, ok ? on : off);
+        for (int r = 1; r <= 3; ++r) {
+            g.drawArc(wx + 5, wy, r * 3 + 1, r * 3, 225, 315, r <= bars ? on : off);
+        }
+        if (net::state() == net::State::Failed) g.drawLine(wx + 1, wy - 9, wx + 9, wy - 1, theme::ERR_RED);
+    }
+
+    int x1 = theme::SCREEN_W - CLOCK_W - BATT_W - WIFI_W - 6;
     if (count > 0 && x1 > x0) {
         int w = (x1 - x0) / count;
         if (w > 58) w = 58;

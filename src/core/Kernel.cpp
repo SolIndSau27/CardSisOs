@@ -15,6 +15,9 @@
 #include "Version.h"
 #include "hal/Hal.h"
 #include "WindowManager.h"
+#include "net/Net.h"
+#include "net/Updater.h"
+#include "apps/Settings/SettingsApp.h"
 #include "apps/AppRegistry.h"
 #include "ui/Desktop.h"
 #include "ui/Splash.h"
@@ -34,6 +37,8 @@ static Taskbar   s_taskbar;
 static Toast     s_toast;
 static StartMenu s_start;
 static uint32_t  s_lastTick = 0;
+static bool      s_autoCheck = false;   // revisión de actualizaciones al conectar
+static uint8_t   s_lastNet = 255;
 static bool      s_dirty = true;
 static uint32_t  s_lastStatusCheck = 0;
 static uint32_t  s_frames = 0, s_fps = 0, s_fpsWindow = 0;
@@ -181,6 +186,9 @@ void begin() {
     sysclock::begin(cfg.tzPosix);
     delay(120);
 
+    splash::progress(*s_canvas, 70, cfg.wifiSsid[0] ? "Conectando WiFi…" : "WiFi sin configurar");
+    net::begin();                           // no bloquea: se conecta en segundo plano
+
     splash::progress(*s_canvas, 80, "Montando microSD…");
     bool sd = hal::sdMount();
     splash::progress(*s_canvas, 95, sd ? "microSD lista" : "Sin microSD");
@@ -189,6 +197,10 @@ void begin() {
     s_desktop.begin();
     splash::progress(*s_canvas, 100, "Listo");
     delay(150);
+
+    // Llegamos al escritorio: esta versión arranca bien. Si viene de una
+    // actualización, se confirma y se cancela el regreso a la anterior.
+    updater::confirmBootOk();
 
     hal::beep(1800, 40);
     if (!sd) notify("Inserta una microSD para usar archivos");
@@ -207,6 +219,24 @@ void loop() {
     while (hal::pollKey(e)) handleKey(e);
 
     if (s_toast.expired(start)) s_dirty = true;
+
+    // Red y actualizaciones
+    net::update(start);
+    if ((uint8_t)net::state() != s_lastNet) { s_lastNet = (uint8_t)net::state(); s_dirty = true; }
+    if (net::justConnected()) { updater::checkAsync(); s_autoCheck = true; }
+    if (s_autoCheck) {
+        auto st = updater::state();
+        if (st == updater::State::Available) {
+            s_autoCheck = false;
+            char msg[64];
+            snprintf(msg, sizeof(msg), "Actualización %s: Inicio › Configuración", updater::latestVersion());
+            s_toast.show(msg, 6000);
+            hal::beep(2400, 60);
+            s_dirty = true;
+        } else if (st == updater::State::UpToDate || st == updater::State::Error) {
+            s_autoCheck = false;            // sin novedades: no se molesta al usuario
+        }
+    }
 
     if (start - s_lastTick >= TICK_MS) {
         s_lastTick = start;

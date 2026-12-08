@@ -1,0 +1,91 @@
+# © 2026 Soluciones Saucedo — CardSisOs
+#
+# Publica una versión nueva para que los Cardputer se actualicen por WiFi.
+#
+# Cómo publicar:
+#   1. Sube CARDSISOS_VERSION en src/core/Version.h (p. ej. "0.3.0").
+#   2. git tag v0.3.0 && git push origin v0.3.0
+#
+# El flujo compila, genera manifest.json y crea la publicación en el
+# repositorio público SolIndSau27/cardsisos-releases, de donde la descarga
+# CardSisOs (Configuración › Actualizaciones).
+#
+# Requiere el secreto RELEASES_TOKEN: token de GitHub con permiso
+# "Contents: Read and write" sobre cardsisos-releases.
+
+name: Publicar versión
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Notas de la versión (se muestran en el Cardputer)"
+        required: false
+
+env:
+  RELEASES_REPO: SolIndSau27/cardsisos-releases
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión
+        id: ver
+        run: |
+          V=$(sed -n 's/^#define CARDSISOS_VERSION *"\(.*\)"/\1/p' src/core/Version.h)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$V" ]; then
+            echo "::error::La etiqueta ${GITHUB_REF_NAME} no coincide con Version.h ($V)"; exit 1
+          fi
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compilar
+        run: |
+          pip install -q platformio
+          pio run -e cardputer
+
+      - name: Preparar archivos
+        id: files
+        run: |
+          V=${{ steps.ver.outputs.version }}
+          B=.pio/build/cardputer
+          mkdir -p out
+          cp $B/firmware.bin out/firmware.bin
+          BA=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -1)
+          python ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32s3 merge_bin \
+            -o out/CardSisOs-$V-completo.bin --flash_mode keep --flash_freq keep --flash_size keep \
+            0x0 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 $BA 0x10000 $B/firmware.bin
+          NOTES="${{ github.event.inputs.notes }}"
+          [ -z "$NOTES" ] && NOTES=$(git log -1 --pretty=%s | head -c 90)
+          SIZE=$(stat -c %s out/firmware.bin)
+          MD5=$(md5sum out/firmware.bin | cut -d' ' -f1)
+          URL="https://github.com/${RELEASES_REPO}/releases/download/v$V/firmware.bin"
+          python - "$V" "$URL" "$SIZE" "$MD5" "$NOTES" > out/manifest.json <<'PY'
+          import json, sys
+          v, url, size, md5, notes = sys.argv[1:]
+          print(json.dumps({"version": v, "url": url, "size": int(size), "md5": md5, "notes": notes},
+                           ensure_ascii=False, indent=2))
+          PY
+          cat out/manifest.json
+
+      - name: Publicar en cardsisos-releases
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          V=${{ steps.ver.outputs.version }}
+          gh release create "v$V" out/firmware.bin out/manifest.json out/CardSisOs-$V-completo.bin \
+            --repo "$RELEASES_REPO" --title "CardSisOs $V" \
+            --notes "Actualización por WiFi: Configuración › Actualizaciones. Instalación desde cero: CardSisOs-$V-completo.bin en la dirección 0x0." \
+            --latest

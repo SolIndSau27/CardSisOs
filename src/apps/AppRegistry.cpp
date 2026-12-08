@@ -9,6 +9,7 @@
  */
 #include "AppRegistry.h"
 #include "About/AboutApp.h"
+#include "Settings/SettingsApp.h"
 #include <string.h>
 
 using ui::Icon;
@@ -19,7 +20,7 @@ static const AppInfo kApps[] = {
     { "notepad",   "Bloc de notas",           "Notas",     Icon::Notepad,      AppCategory::Tools,      true,  nullptr },
     { "terminal",  "Terminal",                "Terminal",  Icon::Terminal,     AppCategory::System,     true,  nullptr },
     { "calc",      "Calculadora",             "Calcular",  Icon::Calculator,   AppCategory::Tools,      true,  nullptr },
-    { "settings",  "Configuración",           "Config.",   Icon::Settings,     AppCategory::System,     true,  nullptr },
+    { "settings",  "Configuración",           "Config.",   Icon::Settings,     AppCategory::System,     true,  &SettingsApp::create },
     { "taskmgr",   "Administrador de tareas", "Tareas",    Icon::TaskManager,  AppCategory::System,     true,  nullptr },
     { "about",     "Acerca de",               "Acerca de", Icon::About,        AppCategory::System,     true,  &AboutApp::create },
     // Automatización industrial (esqueleto para versiones futuras)

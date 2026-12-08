@@ -7,8 +7,8 @@
 #pragma once
 
 #define CARDSISOS_NAME        "CardSisOs"
-#define CARDSISOS_VERSION     "0.2.1"
-#define CARDSISOS_PHASE       "Fase 2"
+#define CARDSISOS_VERSION     "0.3.0"
+#define CARDSISOS_PHASE       "Fase 3"
 
 #define BRAND_COMPANY         "Soluciones Saucedo"
 #define BRAND_BYLINE          "by Soluciones Saucedo"
