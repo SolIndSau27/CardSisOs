@@ -217,9 +217,12 @@ static void drawRow(LovyanGFX& g, const Rect& a, int y, bool sel, const char* la
     g.setTextColor(sel ? theme::WHITE : theme::windowFg());
     ui::drawTextFit(g, label, a.x + 8, y + ROW_H / 2 + 1, a.w / 2);
     if (value) {
+        // El valor usa todo el espacio que deja la etiqueta.
+        int labelW = ui::textWidth(label);
+        if (labelW > a.w / 2) labelW = a.w / 2;
         g.setTextDatum(lgfx::textdatum_t::middle_right);
         g.setTextColor(sel ? theme::WHITE : theme::windowFgDim());
-        ui::drawTextFit(g, value, a.x + a.w - 8, y + ROW_H / 2 + 1, a.w / 2 - 12);
+        ui::drawTextFit(g, value, a.x + a.w - 6, y + ROW_H / 2 + 1, a.w - 8 - labelW - 12);
     }
 }
 

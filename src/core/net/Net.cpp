@@ -33,7 +33,18 @@ static char     s_diag[64] = "";          // diagnóstico del último fallo de e
 static bool     s_radioOk = false;
 static volatile uint8_t s_lastReason = 0;   // motivo de la última desconexión (wifi_err_reason_t)
 
+// Fases de la conexión, para explicar en qué paso se atoró.
+static volatile bool s_associated = false;   // el módem aceptó la contraseña
+static esp_err_t     s_beginErr   = ESP_OK;  // error al pedir la conexión
+static char          s_failBuf[40] = "";
+
+static void onAssociated(arduino_event_id_t, arduino_event_info_t) {
+    s_associated = true;
+    log_i("[wifi] asociado al módem, esperando IP");
+}
+
 static void onDisconnected(arduino_event_id_t, arduino_event_info_t info) {
+    s_associated = false;
     uint8_t r = info.wifi_sta_disconnected.reason;
     if (r != WIFI_REASON_ASSOC_LEAVE) s_lastReason = r;   // ASSOC_LEAVE = lo desconectamos nosotros
     log_i("[wifi] desconectado, motivo %u", r);
@@ -57,22 +68,46 @@ static bool ensureRadio() {
     return true;
 }
 
-static constexpr uint32_t CONNECT_TIMEOUT_MS = 15000;
+static constexpr uint32_t CONNECT_TIMEOUT_MS = 20000;
 
 static void startConnect() {
     const auto& cfg = settings::get();
     if (!cfg.wifiSsid[0]) { s_state = State::Off; return; }
     if (!ensureRadio()) { s_state = State::Failed; return; }
     s_lastReason = 0;
+    s_associated = false;
+    s_beginErr = ESP_OK;
+    esp_wifi_scan_stop();                     // por si quedó un escaneo en curso
     WiFi.setAutoReconnect(true);
-    WiFi.begin(cfg.wifiSsid, cfg.wifiPass);
-    s_state = State::Connecting;
+    // Acepta también WPA (TKIP), que usan algunos módems viejos; Arduino
+    // por omisión sólo acepta WPA2 o superior.
+    WiFi.setMinSecurity(cfg.wifiPass[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN);
+    wl_status_t r = WiFi.begin(cfg.wifiSsid, cfg.wifiPass);
+    log_i("[wifi] begin(%s) = %d", cfg.wifiSsid, (int)r);
+    if (r == WL_CONNECT_FAILED) {
+        // Segundo intento directo con el ESP-IDF para conocer el error exacto.
+        wifi_config_t conf;
+        memset(&conf, 0, sizeof(conf));
+        strncpy((char*)conf.sta.ssid, cfg.wifiSsid, sizeof(conf.sta.ssid));
+        strncpy((char*)conf.sta.password, cfg.wifiPass, sizeof(conf.sta.password));
+        conf.sta.threshold.authmode = cfg.wifiPass[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN;
+        conf.sta.pmf_cfg.capable = true;
+        conf.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+        conf.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
+        esp_wifi_disconnect();
+        delay(50);
+        s_beginErr = esp_wifi_set_config(WIFI_IF_STA, &conf);
+        if (s_beginErr == ESP_OK) s_beginErr = esp_wifi_connect();
+        log_i("[wifi] conexión directa: %s", esp_err_to_name(s_beginErr));
+    }
+    s_state = s_beginErr == ESP_OK ? State::Connecting : State::Failed;
     s_connectStart = millis();
 }
 
 void begin() {
     WiFi.persistent(false);              // la red se guarda en nuestra NVS, no en la del WiFi
     WiFi.onEvent(onDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    WiFi.onEvent(onAssociated, ARDUINO_EVENT_WIFI_STA_CONNECTED);
     s_radioOk = ensureRadio();           // encendido desde el arranque (ver Kernel::begin)
     log_i("[wifi] radio %s", s_radioOk ? "listo" : "FALLÓ");
     startConnect();
@@ -205,7 +240,14 @@ const char* scanDiag() { return s_diag; }
 const char* failReason() {
     static char buf[32];
     switch (s_lastReason) {
-        case 0:                                   return s_state == State::Failed ? "Sin respuesta del módem" : "";
+        case 0:
+            if (s_state != State::Failed) return "";
+            if (s_beginErr != ESP_OK) {
+                snprintf(s_failBuf, sizeof(s_failBuf), "No inicia: %s", esp_err_to_name(s_beginErr));
+                return s_failBuf;
+            }
+            if (s_associated) return "Conectado, el módem no da IP";
+            return "Sin respuesta del módem";
         case WIFI_REASON_AUTH_EXPIRE:
         case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:
         case WIFI_REASON_HANDSHAKE_TIMEOUT:
