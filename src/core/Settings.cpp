@@ -18,6 +18,7 @@ void load() {
     s_values.brightness = p.getUChar("bright", s_values.brightness);
     s_values.volume     = p.getUChar("volume", s_values.volume);
     s_values.keyClick   = p.getBool("click", s_values.keyClick);
+    s_values.uiStyle    = p.getUChar("style", s_values.uiStyle);
     p.getString("tzName", s_values.tzName, sizeof(s_values.tzName));
     p.getString("tzPosix", s_values.tzPosix, sizeof(s_values.tzPosix));
     p.getString("ntp", s_values.ntpServer, sizeof(s_values.ntpServer));
@@ -32,6 +33,7 @@ void save() {
     p.putUChar("bright", s_values.brightness);
     p.putUChar("volume", s_values.volume);
     p.putBool("click", s_values.keyClick);
+    p.putUChar("style", s_values.uiStyle);
     p.putString("tzName", s_values.tzName);
     p.putString("tzPosix", s_values.tzPosix);
     p.putString("ntp", s_values.ntpServer);

@@ -7,8 +7,8 @@
 #pragma once
 
 #define SAUCEDOOS_NAME        "SaucedoOS"
-#define SAUCEDOOS_VERSION     "0.1.0"
-#define SAUCEDOOS_PHASE       "Fase 1"
+#define SAUCEDOOS_VERSION     "0.2.0"
+#define SAUCEDOOS_PHASE       "Fase 2"
 
 #define BRAND_COMPANY         "Soluciones Saucedo"
 #define BRAND_BYLINE          "by Soluciones Saucedo"

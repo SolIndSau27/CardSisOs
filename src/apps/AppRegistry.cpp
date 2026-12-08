@@ -8,6 +8,7 @@
  * íconos y avisa que la app llega en una fase posterior.
  */
 #include "AppRegistry.h"
+#include "About/AboutApp.h"
 #include <string.h>
 
 using ui::Icon;
@@ -20,7 +21,7 @@ static const AppInfo kApps[] = {
     { "calc",      "Calculadora",             "Calcular",  Icon::Calculator,   AppCategory::Tools,      true,  nullptr },
     { "settings",  "Configuración",           "Config.",   Icon::Settings,     AppCategory::System,     true,  nullptr },
     { "taskmgr",   "Administrador de tareas", "Tareas",    Icon::TaskManager,  AppCategory::System,     true,  nullptr },
-    { "about",     "Acerca de",               "Acerca de", Icon::About,        AppCategory::System,     true,  nullptr },
+    { "about",     "Acerca de",               "Acerca de", Icon::About,        AppCategory::System,     true,  &AboutApp::create },
     // Automatización industrial (esqueleto para versiones futuras)
     { "serialmon", "Monitor serial",          "Serial",    Icon::SerialMonitor,AppCategory::Industrial, true,  nullptr },
     { "modbus",    "Modbus RTU/TCP",          "Modbus",    Icon::Modbus,       AppCategory::Industrial, false, nullptr },

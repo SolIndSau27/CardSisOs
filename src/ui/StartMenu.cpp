@@ -1,0 +1,227 @@
+/*
+ * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * © 2026 Soluciones Saucedo · solucionessaucedo.com
+ *
+ * ui/StartMenu.cpp
+ *
+ * Navegación: ↑ ↓ (o ; .), Enter abre, Esc / Inicio cierra.
+ * Letras y números filtran; Backspace borra el filtro.
+ */
+#include "StartMenu.h"
+#include "Icons.h"
+#include "Logo.h"
+#include "Text.h"
+#include "apps/AppRegistry.h"
+#include "core/Theme.h"
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
+
+
+static constexpr int ROW_H   = 13;
+static constexpr int MENU_Y  = 2;
+static constexpr int MENU_H  = theme::DESKTOP_H - MENU_Y;
+static constexpr int HEAD_H  = 18;           // estilos Carbón / Naranja
+static constexpr int BANNER_W = 14;          // estilo Clásico (franja vertical)
+
+static const char* actionLabel(StartMenu::Action a) {
+    switch (a) {
+        case StartMenu::Action::ShowDesktop: return "Mostrar escritorio";
+        case StartMenu::Action::Reboot:      return "Reiniciar";
+        default:                             return "";
+    }
+}
+
+// Búsqueda sin distinguir mayúsculas (ASCII; los acentos se comparan tal cual).
+static bool matches(const char* text, const char* filter) {
+    if (!filter[0]) return true;
+    size_t n = strlen(filter);
+    for (const char* p = text; *p; ++p) {
+        size_t k = 0;
+        while (k < n && p[k] && tolower((unsigned char)p[k]) == tolower((unsigned char)filter[k])) ++k;
+        if (k == n) return true;
+    }
+    return false;
+}
+
+void StartMenu::open() {
+    _open = true;
+    _filter[0] = 0;
+    _launch = nullptr;
+    rebuild();
+}
+
+void StartMenu::rebuild() {
+    _n = 0;
+    const AppCategory order[] = {AppCategory::System, AppCategory::Tools, AppCategory::Industrial};
+    bool first = true;
+    for (AppCategory cat : order) {
+        bool sep = !first;
+        for (int i = 0; i < apps::count() && _n < MAX_ENTRIES; ++i) {
+            const AppInfo& a = apps::at(i);
+            if (a.category != cat || !matches(a.title, _filter)) continue;
+            _e[_n++] = Entry{(int8_t)i, Action::Launch, sep && !_filter[0]};
+            sep = false;
+            first = false;
+        }
+    }
+    const Action acts[] = {Action::ShowDesktop, Action::Reboot};
+    bool sep = true;
+    for (Action a : acts) {
+        if (!matches(actionLabel(a), _filter) || _n >= MAX_ENTRIES) continue;
+        _e[_n++] = Entry{-1, a, sep && _n > 0};
+        sep = false;
+    }
+    if (_sel >= _n) _sel = _n ? _n - 1 : 0;
+    if (_filter[0]) _sel = 0;
+    _scroll = 0;
+}
+
+StartMenu::Action StartMenu::onKey(const KeyEvent& e) {
+    if (!_open) return Action::None;
+    const int visible = (MENU_H - (theme::style() == theme::Style::Clasico ? 4 : HEAD_H + 2)) / ROW_H;
+
+    if (e.key == Key::Start || e.key == Key::Esc) { close(); return Action::Close; }
+
+    if (e.key == Key::Enter) {
+        if (_n == 0) return Action::None;
+        const Entry& en = _e[_sel];
+        close();
+        if (en.appIndex >= 0) { _launch = &apps::at(en.appIndex); return Action::Launch; }
+        return en.action;
+    }
+    if (e.key == Key::Backspace) {
+        size_t l = strlen(_filter);
+        if (l == 0) { close(); return Action::Close; }
+        _filter[l - 1] = 0;
+        rebuild();
+        return Action::None;
+    }
+    if (e.navUp() && _n)   { _sel = (_sel - 1 + _n) % _n; }
+    else if (e.navDown() && _n) { _sel = (_sel + 1) % _n; }
+    else if (e.key == Key::Char && (isalnum((unsigned char)e.ch) || e.ch == ' ')) {
+        size_t l = strlen(_filter);
+        if (l + 1 < sizeof(_filter)) { _filter[l] = e.ch; _filter[l + 1] = 0; rebuild(); }
+        return Action::None;
+    } else {
+        return Action::None;
+    }
+    if (_sel < _scroll) _scroll = _sel;
+    if (_sel >= _scroll + visible) _scroll = _sel - visible + 1;
+    return Action::None;
+}
+
+// Ícono pequeño para las acciones del sistema.
+static void drawActionGlyph(LovyanGFX& g, StartMenu::Action a, int x, int y, uint16_t ink) {
+    if (a == StartMenu::Action::Reboot) {        // símbolo de encendido
+        g.drawCircle(x + 6, y + 6, 4, ink);
+        g.fillRect(x + 5, y, 3, 5, theme::style() == theme::Style::Clasico ? theme::rgb(0xD4, 0xD0, 0xC8) : theme::CHARCOAL_DARK);
+        g.drawFastVLine(x + 6, y + 1, 5, ink);
+    } else {                                     // monitor = escritorio
+        g.drawRect(x + 1, y + 2, 11, 8, ink);
+        g.fillRect(x + 2, y + 3, 9, 6, theme::ORANGE_DARK);
+        g.drawFastHLine(x + 4, y + 11, 5, ink);
+    }
+}
+
+void StartMenu::draw(LovyanGFX& g) {
+    if (!_open) return;
+    const bool classic = theme::style() == theme::Style::Clasico;
+    const bool orange  = theme::style() == theme::Style::Naranja;
+    const int x = 0, y = MENU_Y;
+    const uint16_t bg   = classic ? theme::rgb(0xD4, 0xD0, 0xC8) : theme::CHARCOAL_DARK;
+    const uint16_t ink  = classic ? theme::BLACK : theme::WHITE;
+    const uint16_t dim  = classic ? theme::GRAY_DARK : theme::GRAY;
+
+    // Panel y sombra
+    g.fillRect(x + W, y + 3, 3, MENU_H - 3, theme::BLACK);
+    if (classic) {
+        g.fillRect(x, y, W, MENU_H, bg);
+        g.drawFastHLine(x, y, W, theme::WHITE);           g.drawFastVLine(x, y, MENU_H, theme::WHITE);
+        g.drawFastVLine(x + W - 1, y, MENU_H, theme::GRAY_DARK);
+    } else {
+        g.fillRoundRect(x, y, W, MENU_H + 6, orange ? 6 : 3, bg);
+        g.drawRoundRect(x, y, W, MENU_H + 6, orange ? 6 : 3, orange ? theme::ORANGE : theme::GRAY_DARK);
+    }
+
+    int listX, listY, listW;
+    if (classic) {
+        // Franja vertical con la marca, de abajo hacia arriba (Windows 95/98).
+        for (int yy = 0; yy < MENU_H; ++yy)
+            g.drawFastHLine(x + 2, y + 2 + yy, BANNER_W, theme::mix(theme::ORANGE_DARK, theme::ORANGE, (uint8_t)(yy * 255 / MENU_H)));
+        const char* brand = "SaucedoOS";
+        g.setTextDatum(lgfx::textdatum_t::top_left);
+        g.setTextColor(theme::WHITE);
+        int n = (int)strlen(brand);
+        for (int i = 0; i < n; ++i) {
+            char c[2] = {brand[n - 1 - i], 0};
+            ui::drawText(g, c, x + 6, y + MENU_H - 12 - i * 9);
+        }
+        listX = x + BANNER_W + 4; listY = y + 3; listW = W - BANNER_W - 7;
+        if (_filter[0]) {
+            g.fillRect(listX, listY, listW, ROW_H, theme::WHITE);
+            g.drawRect(listX, listY, listW, ROW_H, theme::GRAY_DARK);
+            g.setTextDatum(lgfx::textdatum_t::middle_left);
+            g.setTextColor(theme::BLACK);
+            char buf[24]; snprintf(buf, sizeof(buf), "%s_", _filter);
+            ui::drawTextFit(g, buf, listX + 3, listY + ROW_H / 2 + 1, listW - 6);
+            listY += ROW_H + 2;
+        }
+    } else {
+        // Encabezado con logo o campo de búsqueda
+        if (orange) g.fillRoundRect(x + 1, y + 1, W - 2, HEAD_H, 5, theme::ORANGE);
+        ui::drawLogoMini(g, x + 5, y + 4);
+        g.setTextDatum(lgfx::textdatum_t::middle_left);
+        if (_filter[0]) {
+            g.fillRoundRect(x + 20, y + 3, W - 25, HEAD_H - 5, 3, orange ? theme::ORANGE_DARK : theme::CHARCOAL_LIGHT);
+            g.setTextColor(theme::WHITE);
+            char buf[24]; snprintf(buf, sizeof(buf), "%s_", _filter);
+            ui::drawTextFit(g, buf, x + 24, y + HEAD_H / 2 + 1, W - 32);
+        } else {
+            g.setTextColor(theme::WHITE);
+            ui::drawText(g, "SaucedoOS", x + 20, y + HEAD_H / 2 + 1);
+            g.setTextColor(orange ? theme::CHARCOAL_DARK : dim);
+            ui::drawText(g, "escribe…", x + 82, y + HEAD_H / 2 + 1);
+        }
+        if (!orange) g.drawFastHLine(x + 4, y + HEAD_H, W - 8, theme::ORANGE);
+        listX = x + 3; listY = y + HEAD_H + 2; listW = W - 6;
+    }
+
+    const int visible = (y + MENU_H - listY) / ROW_H;
+    if (_n == 0) {
+        g.setTextDatum(lgfx::textdatum_t::middle_left);
+        g.setTextColor(dim);
+        ui::drawText(g, "Sin resultados", listX + 4, listY + ROW_H / 2 + 1);
+        return;
+    }
+    for (int r = 0; r < visible && _scroll + r < _n; ++r) {
+        int i = _scroll + r;
+        const Entry& en = _e[i];
+        int ry = listY + r * ROW_H;
+        if (en.sepBefore && r > 0) g.drawFastHLine(listX + 2, ry - 1, listW - 4, classic ? theme::GRAY : theme::GRAY_DARK);
+        bool sel = i == _sel;
+        if (sel) {
+            if (classic)      g.fillRect(listX, ry, listW, ROW_H - 1, theme::ORANGE_DARK);
+            else if (orange)  g.fillRoundRect(listX, ry, listW, ROW_H - 1, 4, theme::ORANGE);
+            else { g.fillRect(listX, ry, listW, ROW_H - 1, theme::mix(theme::CHARCOAL_DARK, theme::ORANGE, 70)); g.fillRect(listX, ry, 2, ROW_H - 1, theme::ORANGE); }
+        }
+        uint16_t c = sel ? theme::WHITE : ink;
+        g.setTextDatum(lgfx::textdatum_t::middle_left);
+        g.setTextColor(c);
+        if (en.appIndex >= 0) {
+            const AppInfo& a = apps::at(en.appIndex);
+            ui::drawIcon(g, a.icon, listX + 3, ry, 12);
+            ui::drawTextFit(g, a.title, listX + 19, ry + ROW_H / 2, listW - 22);
+        } else {
+            drawActionGlyph(g, en.action, listX + 3, ry, c);
+            ui::drawTextFit(g, actionLabel(en.action), listX + 19, ry + ROW_H / 2, listW - 22);
+        }
+    }
+    // Barra de desplazamiento
+    if (_n > visible) {
+        int trackY = listY, trackH = visible * ROW_H;
+        int th = trackH * visible / _n; if (th < 6) th = 6;
+        int ty = trackY + (trackH - th) * _scroll / (_n - visible);
+        g.fillRect(x + W - 3, ty, 2, th, classic ? theme::GRAY_DARK : theme::ORANGE);
+    }
+}

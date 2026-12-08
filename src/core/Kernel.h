@@ -19,7 +19,7 @@ void loop();                  // una iteración del bucle principal
 
 void requestRedraw();
 void notify(const char* utf8);          // toast en pantalla
-void launch(const AppInfo& app);        // abrir app (ventanas: Fase 2)
+void launch(const AppInfo& app);        // abre la app en una ventana (o la enfoca)
 
 M5Canvas& canvas();
 uint32_t  fps();                         // cuadros dibujados en el último segundo

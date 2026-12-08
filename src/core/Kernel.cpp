@@ -14,9 +14,11 @@
 #include "Theme.h"
 #include "Version.h"
 #include "hal/Hal.h"
+#include "WindowManager.h"
 #include "apps/AppRegistry.h"
 #include "ui/Desktop.h"
 #include "ui/Splash.h"
+#include "ui/StartMenu.h"
 #include "ui/Taskbar.h"
 #include "ui/Text.h"
 #include "ui/Toast.h"
@@ -30,11 +32,14 @@ static M5Canvas* s_canvas = nullptr;
 static Desktop   s_desktop;
 static Taskbar   s_taskbar;
 static Toast     s_toast;
+static StartMenu s_start;
+static uint32_t  s_lastTick = 0;
 static bool      s_dirty = true;
 static uint32_t  s_lastStatusCheck = 0;
 static uint32_t  s_frames = 0, s_fps = 0, s_fpsWindow = 0;
 
 static constexpr uint32_t FRAME_MS = 33;      // ~30 fps máximo
+static constexpr uint32_t TICK_MS  = 50;      // onTick de las apps: 20 veces/seg.
 
 M5Canvas& canvas() { return *s_canvas; }
 uint32_t  fps()    { return s_fps; }
@@ -47,37 +52,101 @@ void notify(const char* s) {
 
 void launch(const AppInfo& app) {
     hal::beep(2600, 25);
-    if (!app.create) {
-        char msg[64];
-        snprintf(msg, sizeof(msg), "%s: disponible pronto", app.title);
-        notify(msg);
-        return;
+    char msg[64];
+    switch (wm::open(app)) {
+        case wm::OpenResult::Opened:
+        case wm::OpenResult::Focused:
+            break;
+        case wm::OpenResult::NotAvailable:
+            snprintf(msg, sizeof(msg), "%s: disponible pronto", app.title);
+            notify(msg);
+            break;
+        case wm::OpenResult::TooMany:
+            notify("Cierra una ventana primero (Ctrl+W)");
+            break;
+        case wm::OpenResult::NoMemory:
+            notify("Memoria insuficiente para abrir la app");
+            break;
     }
-    // Fase 2: crear la ventana en el gestor de ventanas.
-    notify("Gestor de ventanas: Fase 2");
+    s_dirty = true;
 }
 
 static void render() {
     M5Canvas& c = *s_canvas;
     uint32_t now = millis();
-    s_desktop.draw(c);
-    s_taskbar.draw(c, false, nullptr, 0);
+
+    if (!wm::draw(c)) s_desktop.draw(c);
+
+    TaskbarItem items[wm::MAX_WINDOWS];
+    int n = wm::count(), f = wm::focused();
+    for (int i = 0; i < n; ++i) items[i] = TaskbarItem{wm::at(i).info->label, i == f};
+    s_taskbar.draw(c, s_start.isOpen(), items, n);
+
+    s_start.draw(c);
+    wm::drawSwitcher(c);
     s_toast.draw(c, now);
+#ifdef SAUCEDOOS_DEV
+    // Modo desarrollador: FPS y memoria libre en la esquina superior derecha.
+    char dbg[24];
+    snprintf(dbg, sizeof(dbg), "%ufps %uK", (unsigned)s_fps, (unsigned)(hal::freeHeap() / 1024));
+    c.setTextDatum(lgfx::textdatum_t::top_right);
+    c.fillRect(theme::SCREEN_W - ui::textWidth(dbg) - 2, 0, ui::textWidth(dbg) + 2, 9, theme::BLACK);
+    c.setTextColor(theme::OK_GREEN);
+    ui::drawText(c, dbg, theme::SCREEN_W - 1, 1);
+#endif
     c.pushSprite(0, 0);
     ++s_frames;
 }
 
+static void handleStartAction(StartMenu::Action a) {
+    switch (a) {
+        case StartMenu::Action::Launch:      if (s_start.app()) launch(*s_start.app()); break;
+        case StartMenu::Action::ShowDesktop: wm::showDesktop(); break;
+        case StartMenu::Action::Reboot:
+            notify("Reiniciando…");
+            render();
+            delay(400);
+            hal::reboot();
+            break;
+        default: break;
+    }
+}
+
 static void handleKey(const KeyEvent& e) {
     if (settings::get().keyClick && !e.repeat) hal::clickSound();
+    s_dirty = true;
 
-    if (e.key == Key::Start) {
-        notify("Menú Inicio: llega en la Fase 2");
+    // 1. Alt + Tab tiene prioridad sobre todo.
+    if (e.key == Key::Switch)    { s_start.close(); wm::switchNext(); return; }
+    if (e.key == Key::SwitchEnd) { wm::switchCommit(); return; }
+    if (wm::switching()) {
+        if (e.key == Key::Esc) wm::switchCancel();
         return;
     }
+
+    // 2. Menú Inicio.
+    if (e.key == Key::Start) {
+        if (s_start.isOpen()) s_start.close(); else s_start.open();
+        return;
+    }
+    if (s_start.isOpen()) { handleStartAction(s_start.onKey(e)); return; }
+
+    // 3. Atajos globales de ventanas.
+    if (e.has(mods::Ctrl) && e.key == Key::Char) {
+        switch (e.ch) {
+            case 'w': case 'W': wm::closeFocused();    return;
+            case 'm': case 'M': wm::minimizeFocused(); return;
+            case 'd': case 'D': wm::showDesktop();     return;
+            default: break;
+        }
+    }
+
+    // 4. Ventana enfocada o, si no hay, el escritorio.
+    if (wm::onKey(e)) return;
     bool handled = false;
     const AppInfo* open = s_desktop.onKey(e, handled);
     if (open) launch(*open);
-    if (handled) s_dirty = true;
+    if (!handled && !open) s_dirty = false;
 }
 
 void begin() {
@@ -100,6 +169,7 @@ void begin() {
     const auto& cfg = settings::get();
     hal::setBrightness(cfg.brightness);
     hal::setVolume(cfg.volume);
+    theme::style() = (theme::Style)(cfg.uiStyle <= 2 ? cfg.uiStyle : 0);
     delay(120);
 
     char msg[48];
@@ -137,6 +207,11 @@ void loop() {
 
     if (s_toast.expired(start)) s_dirty = true;
 
+    if (start - s_lastTick >= TICK_MS) {
+        s_lastTick = start;
+        if (wm::tick(start)) s_dirty = true;
+    }
+
     if (start - s_lastStatusCheck >= 1000) {
         s_lastStatusCheck = start;
         if (s_taskbar.needsRefresh()) s_dirty = true;
@@ -148,6 +223,11 @@ void loop() {
     }
 
     if (start - s_fpsWindow >= 1000) {
+#ifdef SAUCEDOOS_DEV
+        s_dirty = true;   // refrescar el contador aunque no haya cambios
+        Serial.printf("[dev] fps=%u heap=%u min=%u ventanas=%d\n", (unsigned)s_frames,
+                      (unsigned)hal::freeHeap(), (unsigned)hal::minFreeHeap(), wm::count());
+#endif
         s_fps = s_frames;
         s_frames = 0;
         s_fpsWindow = start;

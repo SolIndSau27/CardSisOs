@@ -48,6 +48,21 @@ constexpr uint16_t OK_GREEN       = rgb(0x4C, 0xC0, 0x5A);
 constexpr uint16_t WARN_YELLOW    = rgb(0xF2, 0xC2, 0x1D);
 constexpr uint16_t ERR_RED        = rgb(0xE0, 0x3A, 0x3A);
 
+// --- Estilos de ventana -------------------------------------------------------
+// Tres variantes de la interfaz; se elige en Configuración (o aquí por omisión).
+enum class Style : uint8_t {
+    Carbon,    // barras carbón con acento naranja (sobrio, por omisión)
+    Naranja,   // barras de título naranja de marca, esquinas redondeadas
+    Clasico,   // inspirado en el Windows clásico: biseles y ventanas claras
+};
+// Función con estático local (compatible con C++11 del toolchain ESP32).
+inline Style& style() { static Style s = Style::Carbon; return s; }
+
+inline uint16_t windowBg() { return style() == Style::Clasico ? rgb(0xD4, 0xD0, 0xC8) : rgb(0x22, 0x22, 0x22); }
+inline uint16_t windowFg() { return style() == Style::Clasico ? BLACK : WHITE; }
+inline uint16_t windowFgDim() { return style() == Style::Clasico ? GRAY_DARK : GRAY; }
+constexpr uint16_t WINDOW_BG = rgb(0x22, 0x22, 0x22);   // compatibilidad
+
 // --- Medidas -----------------------------------------------------------------
 constexpr int SCREEN_W   = 240;
 constexpr int SCREEN_H   = 135;

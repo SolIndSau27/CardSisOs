@@ -24,7 +24,8 @@ enum class Key : uint8_t {
     Left,        // Fn + ,
     Right,       // Fn + /
     Start,       // Opt (toque) · Fn + Espacio · botón G0
-    Switch,      // Alt + Tab  (cambiar de ventana)
+    Switch,      // Alt + Tab  (cambiar de ventana; cada Tab avanza)
+    SwitchEnd,   // se soltó Alt después de Alt + Tab (confirma la ventana)
 };
 
 namespace mods {

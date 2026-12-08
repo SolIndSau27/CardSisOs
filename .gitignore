@@ -5,3 +5,4 @@
 .vscode/ipch
 *.bin
 tools/preview/out/
+firmware/

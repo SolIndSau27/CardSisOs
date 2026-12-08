@@ -37,14 +37,15 @@ void Taskbar::drawBattery(LovyanGFX& g, int rightX, int y) {
     if (lvl < 0) snprintf(pct, sizeof(pct), "--");
     else         snprintf(pct, sizeof(pct), "%d%%", lvl);
     g.setTextDatum(lgfx::textdatum_t::middle_right);
-    g.setTextColor(theme::TASKBAR_TEXT);
+    g.setTextColor(theme::style() == theme::Style::Clasico ? theme::BLACK : theme::TASKBAR_TEXT);
     ui::drawText(g, pct, rightX, y + theme::TASKBAR_H / 2);
 
     // Ícono de pila 14x7
     int bx = rightX - ui::textWidth(pct) - 18;
     int by = y + 4;
-    g.drawRect(bx, by, 14, 7, theme::GRAY_LIGHT);
-    g.fillRect(bx + 14, by + 2, 2, 3, theme::GRAY_LIGHT);
+    const uint16_t outline = theme::style() == theme::Style::Clasico ? theme::GRAY_DARK : theme::GRAY_LIGHT;
+    g.drawRect(bx, by, 14, 7, outline);
+    g.fillRect(bx + 14, by + 2, 2, 3, outline);
     if (lvl > 0) {
         uint16_t c = lvl > 40 ? theme::OK_GREEN : (lvl > 15 ? theme::WARN_YELLOW : theme::ERR_RED);
         int w = 12 * lvl / 100;
@@ -57,23 +58,42 @@ void Taskbar::drawBattery(LovyanGFX& g, int rightX, int y) {
     }
 }
 
+// Bisel estilo clásico: realzado (raised) o hundido (pressed).
+static void bevel(LovyanGFX& g, int x, int y, int w, int h, bool pressed) {
+    uint16_t hi = pressed ? theme::GRAY_DARK : theme::WHITE;
+    uint16_t lo = pressed ? theme::WHITE : theme::BLACK;
+    g.drawFastHLine(x, y, w, hi);          g.drawFastVLine(x, y, h, hi);
+    g.drawFastHLine(x, y + h - 1, w, lo);  g.drawFastVLine(x + w - 1, y, h, lo);
+}
+
 void Taskbar::draw(LovyanGFX& g, bool startOpen, const TaskbarItem* items, int count) {
-    g.fillRect(0, Y0, theme::SCREEN_W, theme::TASKBAR_H, theme::TASKBAR_BG);
-    g.drawFastHLine(0, Y0, theme::SCREEN_W, theme::GRAY_DARK);
+    const bool classic = theme::style() == theme::Style::Clasico;
+    const bool orange  = theme::style() == theme::Style::Naranja;
+    const uint16_t barBg = classic ? theme::rgb(0xD4, 0xD0, 0xC8) : theme::TASKBAR_BG;
+    const uint16_t ink   = classic ? theme::BLACK : theme::WHITE;
+
+    g.fillRect(0, Y0, theme::SCREEN_W, theme::TASKBAR_H, barBg);
+    g.drawFastHLine(0, Y0, theme::SCREEN_W, classic ? theme::WHITE : (orange ? theme::ORANGE : theme::GRAY_DARK));
 
     // Botón Inicio
-    uint16_t sb = startOpen ? theme::ORANGE : theme::CHARCOAL_LIGHT;
-    g.fillRoundRect(1, Y0 + 2, START_W - 2, theme::TASKBAR_H - 3, 2, sb);
+    if (classic) {
+        g.fillRect(1, Y0 + 2, START_W - 2, theme::TASKBAR_H - 3, startOpen ? theme::rgb(0xC0, 0xBC, 0xB4) : barBg);
+        bevel(g, 1, Y0 + 2, START_W - 2, theme::TASKBAR_H - 3, startOpen);
+    } else {
+        uint16_t sb = startOpen ? theme::ORANGE : (orange ? theme::ORANGE_DARK : theme::CHARCOAL_LIGHT);
+        g.fillRoundRect(1, Y0 + 2, START_W - 2, theme::TASKBAR_H - 3, orange ? 5 : 2, sb);
+    }
     ui::drawLogoMini(g, 4, Y0 + 1);
-    if (startOpen) g.fillRect(12, Y0 + 8, 3, 3, theme::CHARCOAL_DARK);   // cuadrito visible sobre naranja
+    if (startOpen || orange) g.fillRect(12, Y0 + 8, 3, 3, theme::CHARCOAL_DARK);   // cuadrito visible sobre naranja
     g.setTextDatum(lgfx::textdatum_t::middle_left);
-    g.setTextColor(theme::WHITE);
+    g.setTextColor(classic ? theme::BLACK : theme::WHITE);
     ui::drawText(g, "Inicio", 18, Y0 + theme::TASKBAR_H / 2 + 1);
 
     // Reloj
     sysclock::formatHHMM(_lastClock, sizeof(_lastClock));
+    if (classic) bevel(g, theme::SCREEN_W - CLOCK_W - BATT_W - 4, Y0 + 2, CLOCK_W + BATT_W + 3, theme::TASKBAR_H - 3, true);
     g.setTextDatum(lgfx::textdatum_t::middle_right);
-    g.setTextColor(theme::WHITE);
+    g.setTextColor(ink);
     ui::drawText(g, _lastClock, theme::SCREEN_W - 3, Y0 + theme::TASKBAR_H / 2 + 1);
 
     // Batería
@@ -87,11 +107,17 @@ void Taskbar::draw(LovyanGFX& g, bool startOpen, const TaskbarItem* items, int c
         if (w > 58) w = 58;
         for (int i = 0; i < count; ++i) {
             int x = x0 + i * w;
-            uint16_t bg = items[i].active ? theme::CHARCOAL_LIGHT : theme::TASKBAR_BG;
-            g.fillRoundRect(x + 1, Y0 + 2, w - 2, theme::TASKBAR_H - 3, 2, bg);
-            if (items[i].active) g.drawFastHLine(x + 3, Y0 + theme::TASKBAR_H - 2, w - 6, theme::ORANGE);
+            bool act = items[i].active;
+            if (classic) {
+                g.fillRect(x + 1, Y0 + 2, w - 2, theme::TASKBAR_H - 3, act ? theme::rgb(0xE8, 0xE6, 0xE2) : barBg);
+                bevel(g, x + 1, Y0 + 2, w - 2, theme::TASKBAR_H - 3, act);
+            } else {
+                uint16_t bg = act ? (orange ? theme::ORANGE_DARK : theme::CHARCOAL_LIGHT) : theme::TASKBAR_BG;
+                g.fillRoundRect(x + 1, Y0 + 2, w - 2, theme::TASKBAR_H - 3, orange ? 4 : 2, bg);
+                if (act && !orange) g.drawFastHLine(x + 3, Y0 + theme::TASKBAR_H - 2, w - 6, theme::ORANGE);
+            }
             g.setTextDatum(lgfx::textdatum_t::middle_left);
-            g.setTextColor(items[i].active ? theme::WHITE : theme::GRAY_LIGHT);
+            g.setTextColor(classic ? theme::BLACK : (act ? theme::WHITE : theme::GRAY_LIGHT));
             ui::drawTextFit(g, items[i].label, x + 4, Y0 + theme::TASKBAR_H / 2 + 1, w - 7);
         }
     }

@@ -42,6 +42,7 @@ static uint32_t s_repeatNext  = 0;
 
 static bool     s_optClean    = false;   // Opt pulsado sin otra tecla
 static bool     s_btnPrev     = false;
+static bool     s_switching   = false;   // Alt + Tab en curso
 
 static void push(const KeyEvent& e) {
     uint8_t next = (s_head + 1) % QUEUE_SIZE;
@@ -87,6 +88,7 @@ void begin() {
     s_prev = 0;
     s_head = s_tail = 0;
     s_repeatIdx = -1;
+    s_switching = false;
 }
 
 void update(uint32_t now) {
@@ -117,11 +119,19 @@ void update(uint32_t now) {
     for (int i = 0; i < ROWS * COLS; ++i) {
         if (!(pressed & (1ULL << i)) || isModifier(i)) continue;
         KeyEvent e = translate(i, m);
+        if (e.key == Key::Switch) s_switching = true;
         push(e);
         s_repeatIdx  = i;
         s_repeatEvt  = e;
         s_repeatEvt.repeat = true;
         s_repeatNext = now + REPEAT_DELAY_MS;
+    }
+
+    // Al soltar Alt termina el Alt + Tab (como en Windows).
+    if (s_switching && !(m & mods::Alt)) {
+        KeyEvent e; e.key = Key::SwitchEnd;
+        push(e);
+        s_switching = false;
     }
 
     // Autorrepetición de la última tecla mantenida.
