@@ -38,5 +38,6 @@ const char* scanSsid(int i);
 int   scanRssi(int i);
 bool  scanOpen(int i);                           // sin contraseña
 int   scanError();                               // 0 = bien; <0 = falló el escaneo
+const char* scanDiag();                          // motivo del fallo (texto), "" si no hay
 
 }  // namespace net

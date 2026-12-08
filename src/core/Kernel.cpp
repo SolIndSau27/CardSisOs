@@ -157,6 +157,13 @@ static void handleKey(const KeyEvent& e) {
 void begin() {
     hal::begin();
 
+    // El WiFi se enciende antes de reservar el buffer de video (64 KB) para
+    // que tenga memoria interna contigua suficiente.
+    settings::load();
+    Serial.printf("[boot] heap antes del WiFi: %u B\n", (unsigned)hal::freeHeap());
+    net::begin();
+    Serial.printf("[boot] heap después del WiFi: %u B\n", (unsigned)hal::freeHeap());
+
     s_canvas = new M5Canvas(&M5.Display);
     s_canvas->setColorDepth(16);
     if (!s_canvas->createSprite(theme::SCREEN_W, theme::SCREEN_H)) {
@@ -170,7 +177,6 @@ void begin() {
     splash::play(*s_canvas);
 
     splash::progress(*s_canvas, 15, "Cargando configuración…");
-    settings::load();
     const auto& cfg = settings::get();
     hal::setBrightness(cfg.brightness);
     hal::setVolume(cfg.volume);
@@ -187,7 +193,6 @@ void begin() {
     delay(120);
 
     splash::progress(*s_canvas, 70, cfg.wifiSsid[0] ? "Conectando WiFi…" : "WiFi sin configurar");
-    net::begin();                           // no bloquea: se conecta en segundo plano
 
     splash::progress(*s_canvas, 80, "Montando microSD…");
     bool sd = hal::sdMount();

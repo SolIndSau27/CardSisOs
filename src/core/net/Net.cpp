@@ -8,7 +8,16 @@
 #include "core/Clock.h"
 #include "core/Settings.h"
 #include <WiFi.h>
+#include <esp_heap_caps.h>
+#include <esp_wifi.h>
+#include <stdio.h>
 #include <string.h>
+
+// Acceso a los bits de estado del WiFi de Arduino (protegidos en la clase base).
+struct WiFiBits : public WiFiGenericClass {
+    static void set(int b)   { setStatusBits(b); }
+    static void clear(int b) { clearStatusBits(b); }
+};
 
 namespace net {
 
@@ -19,13 +28,34 @@ static bool     s_scanning = false;
 static int      s_scanCount = 0;
 static int      s_scanError = 0;      // código de error del último escaneo (0 = bien)
 static bool     s_reconnectAfterScan = false;
+static uint32_t s_scanStart = 0;
+static char     s_diag[64] = "";          // diagnóstico del último fallo de escaneo
+static bool     s_radioOk = false;
+
+static void setDiag(const char* what, esp_err_t err) {
+    snprintf(s_diag, sizeof(s_diag), "%s: %s · %uK libres", what, esp_err_to_name(err),
+             (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
+    log_e("[wifi] %s", s_diag);
+}
+
+// Enciende el radio en modo estación. Devuelve false si el chip lo rechaza.
+static bool ensureRadio() {
+    wifi_mode_t m = WIFI_MODE_NULL;
+    if (esp_wifi_get_mode(&m) == ESP_OK && (m & WIFI_MODE_STA)) return true;
+    if (!WiFi.mode(WIFI_STA)) {
+        wifi_mode_t mm; setDiag("No enciende el WiFi", esp_wifi_get_mode(&mm));
+        return false;
+    }
+    delay(100);
+    return true;
+}
 
 static constexpr uint32_t CONNECT_TIMEOUT_MS = 15000;
 
 static void startConnect() {
     const auto& cfg = settings::get();
     if (!cfg.wifiSsid[0]) { s_state = State::Off; return; }
-    WiFi.mode(WIFI_STA);
+    if (!ensureRadio()) { s_state = State::Failed; return; }
     WiFi.setAutoReconnect(true);
     WiFi.begin(cfg.wifiSsid, cfg.wifiPass);
     s_state = State::Connecting;
@@ -34,6 +64,8 @@ static void startConnect() {
 
 void begin() {
     WiFi.persistent(false);              // la red se guarda en nuestra NVS, no en la del WiFi
+    s_radioOk = ensureRadio();           // encendido desde el arranque (ver Kernel::begin)
+    log_i("[wifi] radio %s", s_radioOk ? "listo" : "FALLÓ");
     startConnect();
 }
 
@@ -41,7 +73,14 @@ void update(uint32_t now) {
     if (s_scanning) {
         int n = WiFi.scanComplete();
         if (n >= 0) { s_scanCount = n; s_scanning = false; }
-        else if (n == WIFI_SCAN_FAILED) { s_scanCount = 0; s_scanError = n; s_scanning = false; }
+        else if (n == WIFI_SCAN_FAILED) {
+            s_scanCount = 0; s_scanError = n; s_scanning = false;
+            if (!s_diag[0]) snprintf(s_diag, sizeof(s_diag), "El escaneo no terminó");
+        } else if (now - s_scanStart > 12000) {
+            WiFiBits::clear(WIFI_SCANNING_BIT);
+            s_scanCount = 0; s_scanError = -3; s_scanning = false;
+            snprintf(s_diag, sizeof(s_diag), "Tiempo agotado al escanear");
+        }
         if (!s_scanning) {
             log_i("[wifi] escaneo terminado: %d redes (error %d)", s_scanCount, s_scanError);
             if (s_reconnectAfterScan) { s_reconnectAfterScan = false; startConnect(); }
@@ -109,10 +148,9 @@ int rssi() { return connected() ? WiFi.RSSI() : 0; }
 void startScan() {
     if (s_scanning) return;
     s_scanError = 0;
-    if (WiFi.getMode() == WIFI_OFF) {
-        WiFi.mode(WIFI_STA);
-        delay(100);
-    }
+    s_diag[0] = 0;
+    if (!ensureRadio()) { s_scanError = -2; s_scanCount = 0; return; }
+
     // El ESP32 rechaza escanear mientras intenta conectarse: se pausa el
     // intento y se reanuda al terminar la búsqueda.
     if (s_state == State::Connecting || s_state == State::Failed) {
@@ -122,22 +160,33 @@ void startScan() {
         s_state = State::Off;
     }
     WiFi.scanDelete();
+    s_scanStart = millis();
     int r = WiFi.scanNetworks(true);     // asíncrono
-    log_i("[wifi] inicio de escaneo: %d", r);
-    if (r == WIFI_SCAN_FAILED) {
-        // Segundo intento, bloqueante (máx. ~5 s).
-        delay(200);
-        r = WiFi.scanNetworks(false);
-        log_i("[wifi] escaneo bloqueante: %d", r);
-        s_scanCount = r < 0 ? 0 : r;
-        s_scanError = r < 0 ? r : 0;
-        s_scanning = false;
-        if (s_reconnectAfterScan) { s_reconnectAfterScan = false; startConnect(); }
-        return;
-    }
-    s_scanning = true;
-    s_scanCount = -1;
+    log_i("[wifi] inicio de escaneo (Arduino): %d", r);
+    if (r != WIFI_SCAN_FAILED) { s_scanning = true; s_scanCount = -1; return; }
+
+    // Segundo camino: pedir el escaneo directo al ESP-IDF para conocer el
+    // motivo exacto si también falla. Los resultados llegan por el mismo
+    // evento que usa la librería de Arduino.
+    wifi_scan_config_t cfg;
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.scan_type = WIFI_SCAN_TYPE_ACTIVE;
+    cfg.scan_time.active.min = 100;
+    cfg.scan_time.active.max = 300;
+    WiFiBits::clear(WIFI_SCAN_DONE_BIT);
+    WiFiBits::set(WIFI_SCANNING_BIT);
+    esp_err_t err = esp_wifi_scan_start(&cfg, false);
+    log_i("[wifi] inicio de escaneo (IDF): %s", esp_err_to_name(err));
+    if (err == ESP_OK) { s_scanning = true; s_scanCount = -1; s_scanStart = millis(); return; }
+
+    WiFiBits::clear(WIFI_SCANNING_BIT);
+    setDiag("Escaneo rechazado", err);
+    s_scanError = -2;
+    s_scanCount = 0;
+    if (s_reconnectAfterScan) { s_reconnectAfterScan = false; startConnect(); }
 }
+
+const char* scanDiag() { return s_diag; }
 
 int scanError() { return s_scanError; }
 

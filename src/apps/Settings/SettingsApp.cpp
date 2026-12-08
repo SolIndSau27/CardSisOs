@@ -289,11 +289,14 @@ void SettingsApp::drawWifi(LovyanGFX& g, const Rect& a) {
         if (net::scanError()) {
             char msg[48];
             snprintf(msg, sizeof(msg), "Error al buscar redes (%d)", net::scanError());
-            ui::drawText(g, msg, a.x + a.w / 2, a.y + a.h / 2 - 6);
+            ui::drawText(g, msg, a.x + a.w / 2, a.y + a.h / 2 - 12);
+            g.setTextColor(theme::ORANGE);
+            ui::drawTextFit(g, net::scanDiag(), a.x + a.w / 2, a.y + a.h / 2 - 1, a.w - 8);
+            g.setTextColor(theme::windowFgDim());
         } else {
             ui::drawText(g, "No se encontraron redes", a.x + a.w / 2, a.y + a.h / 2 - 6);
         }
-        ui::drawText(g, "R: buscar otra vez", a.x + a.w / 2, a.y + a.h / 2 + 8);
+        ui::drawText(g, "R: buscar otra vez", a.x + a.w / 2, a.y + a.h / 2 + 12);
         return;
     }
     const int visible = 7;
