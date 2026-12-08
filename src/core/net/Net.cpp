@@ -17,6 +17,8 @@ static bool     s_justConnected = false;
 static uint32_t s_connectStart = 0;
 static bool     s_scanning = false;
 static int      s_scanCount = 0;
+static int      s_scanError = 0;      // código de error del último escaneo (0 = bien)
+static bool     s_reconnectAfterScan = false;
 
 static constexpr uint32_t CONNECT_TIMEOUT_MS = 15000;
 
@@ -39,7 +41,11 @@ void update(uint32_t now) {
     if (s_scanning) {
         int n = WiFi.scanComplete();
         if (n >= 0) { s_scanCount = n; s_scanning = false; }
-        else if (n == WIFI_SCAN_FAILED) { s_scanCount = 0; s_scanning = false; }
+        else if (n == WIFI_SCAN_FAILED) { s_scanCount = 0; s_scanError = n; s_scanning = false; }
+        if (!s_scanning) {
+            log_i("[wifi] escaneo terminado: %d redes (error %d)", s_scanCount, s_scanError);
+            if (s_reconnectAfterScan) { s_reconnectAfterScan = false; startConnect(); }
+        }
     }
 
     bool up = WiFi.status() == WL_CONNECTED;
@@ -102,12 +108,38 @@ int rssi() { return connected() ? WiFi.RSSI() : 0; }
 
 void startScan() {
     if (s_scanning) return;
-    if (WiFi.getMode() == WIFI_OFF) WiFi.mode(WIFI_STA);
+    s_scanError = 0;
+    if (WiFi.getMode() == WIFI_OFF) {
+        WiFi.mode(WIFI_STA);
+        delay(100);
+    }
+    // El ESP32 rechaza escanear mientras intenta conectarse: se pausa el
+    // intento y se reanuda al terminar la búsqueda.
+    if (s_state == State::Connecting || s_state == State::Failed) {
+        WiFi.disconnect();
+        delay(100);
+        s_reconnectAfterScan = settings::get().wifiSsid[0] != 0;
+        s_state = State::Off;
+    }
     WiFi.scanDelete();
-    WiFi.scanNetworks(true);             // asíncrono
+    int r = WiFi.scanNetworks(true);     // asíncrono
+    log_i("[wifi] inicio de escaneo: %d", r);
+    if (r == WIFI_SCAN_FAILED) {
+        // Segundo intento, bloqueante (máx. ~5 s).
+        delay(200);
+        r = WiFi.scanNetworks(false);
+        log_i("[wifi] escaneo bloqueante: %d", r);
+        s_scanCount = r < 0 ? 0 : r;
+        s_scanError = r < 0 ? r : 0;
+        s_scanning = false;
+        if (s_reconnectAfterScan) { s_reconnectAfterScan = false; startConnect(); }
+        return;
+    }
     s_scanning = true;
     s_scanCount = -1;
 }
+
+int scanError() { return s_scanError; }
 
 bool scanning()           { return s_scanning; }
 int  scanCount()          { return s_scanning ? -1 : s_scanCount; }

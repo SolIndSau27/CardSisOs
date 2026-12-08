@@ -37,5 +37,6 @@ int   scanCount();                               // -1 mientras escanea
 const char* scanSsid(int i);
 int   scanRssi(int i);
 bool  scanOpen(int i);                           // sin contraseña
+int   scanError();                               // 0 = bien; <0 = falló el escaneo
 
 }  // namespace net
