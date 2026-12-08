@@ -9,6 +9,7 @@
  */
 #include "AppRegistry.h"
 #include "About/AboutApp.h"
+#include "Accordion/AccordionApp.h"
 #include "Settings/SettingsApp.h"
 #include <string.h>
 
@@ -17,17 +18,29 @@ using ui::Icon;
 static const AppInfo kApps[] = {
     // id          título                     etiqueta     ícono               categoría               escritorio  fábrica
     { "files",     "Explorador de archivos",  "Archivos",  Icon::Files,        AppCategory::System,     true,  nullptr },
-    { "notepad",   "Bloc de notas",           "Notas",     Icon::Notepad,      AppCategory::Tools,      true,  nullptr },
+    { "notepad",   "Bloc de notas",           "Notas",     Icon::Notepad,      AppCategory::Apps,       true,  nullptr },
     { "terminal",  "Terminal",                "Terminal",  Icon::Terminal,     AppCategory::System,     true,  nullptr },
-    { "calc",      "Calculadora",             "Calcular",  Icon::Calculator,   AppCategory::Tools,      true,  nullptr },
+    { "calc",      "Calculadora",             "Calcular",  Icon::Calculator,   AppCategory::Apps,       true,  nullptr },
     { "settings",  "Configuración",           "Config.",   Icon::Settings,     AppCategory::System,     true,  &SettingsApp::create },
     { "taskmgr",   "Administrador de tareas", "Tareas",    Icon::TaskManager,  AppCategory::System,     true,  nullptr },
     { "about",     "Acerca de",               "Acerca de", Icon::About,        AppCategory::System,     true,  &AboutApp::create },
+    // Juegos y música
+    { "accordion", "Acordeón",                "Acordeón",  Icon::Accordion,    AppCategory::Games,      false, &AccordionApp::create },
     // Automatización industrial (esqueleto para versiones futuras)
     { "serialmon", "Monitor serial",          "Serial",    Icon::SerialMonitor,AppCategory::Industrial, true,  nullptr },
     { "modbus",    "Modbus RTU/TCP",          "Modbus",    Icon::Modbus,       AppCategory::Industrial, false, nullptr },
     { "sensors",   "Sensores Grove",          "Sensores",  Icon::Sensor,       AppCategory::Industrial, false, nullptr },
 };
+
+const char* categoryName(AppCategory c) {
+    switch (c) {
+        case AppCategory::System:     return "Sistema";
+        case AppCategory::Apps:       return "Aplicaciones";
+        case AppCategory::Games:      return "Juegos y música";
+        case AppCategory::Industrial: return "Industrial";
+    }
+    return "";
+}
 
 namespace apps {
 

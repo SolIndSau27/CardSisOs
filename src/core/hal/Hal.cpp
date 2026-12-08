@@ -97,6 +97,14 @@ void beep(uint16_t freqHz, uint16_t ms) {
 
 void clickSound() { beep(4000, 8); }
 
+void toneWave(int ch, float freq, const uint8_t* wave, size_t len, uint8_t chVol) {
+    if (ch < 0 || ch >= AUDIO_CHANNELS) return;
+    M5.Speaker.setChannelVolume(ch, chVol);
+    M5.Speaker.tone(freq, UINT32_MAX, ch, true, wave, len, false);
+}
+void toneStop(int ch)  { if (ch >= 0 && ch < AUDIO_CHANNELS) M5.Speaker.stop(ch); }
+void toneStopAll()     { for (int c = 0; c < AUDIO_CHANNELS; ++c) M5.Speaker.stop(c); }
+
 int   batteryLevel()   { return s_batLevel; }
 bool  isCharging()     { return s_charging; }
 float batteryVoltage() { return s_batVolt; }

@@ -119,7 +119,12 @@ static void handleStartAction(StartMenu::Action a) {
 }
 
 static void handleKey(const KeyEvent& e) {
-    if (settings::get().keyClick && !e.repeat) hal::clickSound();
+    if (e.up) { wm::onKeyUp(e); return; }        // sólo para instrumentos/juegos
+
+    // Clic de teclado, salvo en apps que lo desactivan (instrumentos).
+    App* fa = wm::focusedApp();
+    bool clickOk = s_start.isOpen() || !fa || fa->wantsKeyClick();
+    if (settings::get().keyClick && !e.repeat && clickOk) hal::clickSound();
     s_dirty = true;
 
     // 1. Alt + Tab tiene prioridad sobre todo.

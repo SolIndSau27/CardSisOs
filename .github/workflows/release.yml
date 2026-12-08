@@ -92,6 +92,7 @@ jobs:
             -o out/CardSisOs-$V-completo.bin --flash_mode keep --flash_freq keep --flash_size keep \
             0x0 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 $BA 0x10000 $B/firmware.bin
           NOTES="${{ github.event.inputs.notes }}"
+          [ -z "$NOTES" ] && NOTES=$(sed -n 's/^#define CARDSISOS_NOTES *"\(.*\)"/\1/p' src/core/Version.h)
           [ -z "$NOTES" ] && NOTES=$(git log -1 --pretty=%s | head -c 90)
           SIZE=$(stat -c %s out/firmware.bin)
           MD5=$(md5sum out/firmware.bin | cut -d' ' -f1)

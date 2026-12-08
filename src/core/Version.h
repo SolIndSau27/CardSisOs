@@ -7,8 +7,10 @@
 #pragma once
 
 #define CARDSISOS_NAME        "CardSisOs"
-#define CARDSISOS_VERSION     "0.4.0"
+#define CARDSISOS_VERSION     "0.5.0"
 #define CARDSISOS_PHASE       "Fase 3"
+// Nota que ve el usuario al buscar actualizaciones (máx. ~90 caracteres).
+#define CARDSISOS_NOTES       "Nuevo: acordeón de botones en 12 tonos (Juegos y música) y menú con carpetas"
 
 #define BRAND_COMPANY         "Soluciones Saucedo"
 #define BRAND_BYLINE          "by Soluciones Saucedo"

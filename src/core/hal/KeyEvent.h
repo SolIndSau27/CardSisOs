@@ -41,6 +41,8 @@ struct KeyEvent {
     char    ch     = 0;      // carácter (sólo si key == Key::Char)
     uint8_t mods   = 0;      // máscara mods::*
     bool    repeat = false;  // autorrepetición por mantener la tecla
+    bool    up     = false;  // se SOLTÓ la tecla (sólo lo reciben las apps que lo piden,
+                             // p. ej. instrumentos; ver App::wantsKeyUp)
 
     bool has(uint8_t m) const { return (mods & m) != 0; }
 

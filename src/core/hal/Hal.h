@@ -51,6 +51,13 @@ uint8_t  volume();
 void     beep(uint16_t freqHz = 2000, uint16_t ms = 30);
 void     clickSound();                   // retroalimentación al teclear
 
+// Síntesis: 8 canales que se mezclan. Cada canal repite una forma de onda
+// (8 bits sin signo, un ciclo) a la frecuencia pedida hasta toneStop().
+constexpr int AUDIO_CHANNELS = 8;
+void     toneWave(int channel, float freqHz, const uint8_t* wave, size_t len, uint8_t channelVolume);
+void     toneStop(int channel);
+void     toneStopAll();
+
 // --- Energía -----------------------------------------------------------------
 int      batteryLevel();                 // 0..100, -1 si no disponible
 bool     isCharging();

@@ -9,7 +9,10 @@
 #include "App.h"
 #include "ui/Icons.h"
 
-enum class AppCategory : uint8_t { System, Tools, Industrial };
+// Cada categoría es una carpeta del menú Inicio.
+enum class AppCategory : uint8_t { System, Apps, Games, Industrial };
+constexpr int APP_CATEGORIES = 4;
+const char* categoryName(AppCategory c);
 
 struct AppInfo {
     const char* id;           // identificador corto, p. ej. "notepad"

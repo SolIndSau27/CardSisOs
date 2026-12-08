@@ -30,6 +30,11 @@ public:
     virtual void onTick(uint32_t nowMs) { (void)nowMs; }     // ~20 veces/seg.
     virtual void onClose() {}                         // antes de destruir la app
 
+    // Instrumentos y juegos: recibir también las teclas SOLTADAS (KeyEvent::up)
+    // y desactivar el clic de teclado del sistema mientras la app está enfocada.
+    virtual bool wantsKeyUp() const    { return false; }
+    virtual bool wantsKeyClick() const { return true; }
+
     // Utilidades para la app --------------------------------------------------
     void requestRedraw()       { _dirty = true; }
     void requestClose()        { _closeRequested = true; }

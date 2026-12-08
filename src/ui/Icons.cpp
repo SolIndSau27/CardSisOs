@@ -136,6 +136,19 @@ void generic(Pen& p) {
     p.rect(2, 2, 20, 5, theme::ORANGE);
 }
 
+// Acordeón: tapas rojas con botones y fuelle plegado al centro.
+void accordion(Pen& p) {
+    constexpr uint16_t RED  = theme::rgb(0xC8, 0x24, 0x2A);
+    constexpr uint16_t REDD = theme::rgb(0x7A, 0x12, 0x16);
+    p.rect(7, 5, 10, 15, REDD);                          // fuelle
+    for (int i = 0; i < 5; ++i) p.rect(7.5f + i * 2, 5, 1, 15, theme::rgb(0xF0, 0x80, 0x70));
+    p.rrect(1, 3, 7, 19, 1.5f, RED);                     // tapa de bajos
+    p.rrect(16, 3, 7, 19, 1.5f, RED);                    // tapa de melodía
+    for (int i = 0; i < 3; ++i) p.circle(4.5f, 7 + i * 5, 1.2f, theme::WHITE);
+    for (int i = 0; i < 4; ++i) p.circle(19.5f, 6 + i * 4, 1.2f, theme::WHITE);
+    p.rect(1, 2, 22, 1, theme::GRAY_LIGHT);              // correa
+}
+
 }  // namespace
 
 void drawIcon(LovyanGFX& g, Icon icon, int x, int y, int size) {
@@ -153,6 +166,7 @@ void drawIcon(LovyanGFX& g, Icon icon, int x, int y, int size) {
         case Icon::SerialMonitor: serialMon(p); break;
         case Icon::Modbus:        modbus(p); break;
         case Icon::Sensor:        sensor(p); break;
+        case Icon::Accordion:     accordion(p); break;
         default:                  generic(p); break;
     }
 }

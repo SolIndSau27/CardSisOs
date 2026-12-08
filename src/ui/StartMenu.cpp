@@ -4,7 +4,7 @@
  *
  * ui/StartMenu.cpp
  *
- * Navegación: ↑ ↓ (o ; .), Enter abre, Esc / Inicio cierra.
+ * Navegación: ↑ ↓ (o ; .), Enter o → abre, ← / Esc regresa, Inicio cierra.
  * Letras y números filtran; Backspace borra el filtro.
  */
 #include "StartMenu.h"
@@ -48,32 +48,41 @@ void StartMenu::open() {
     _open = true;
     _filter[0] = 0;
     _launch = nullptr;
+    _folder = -1;
+    _sel = 0;
     rebuild();
 }
 
 void StartMenu::rebuild() {
     _n = 0;
-    const AppCategory order[] = {AppCategory::System, AppCategory::Tools, AppCategory::Industrial};
-    bool first = true;
-    for (AppCategory cat : order) {
-        bool sep = !first;
+    if (_filter[0]) {
+        // Búsqueda: todas las apps que coinciden, sin carpetas.
+        for (int i = 0; i < apps::count() && _n < MAX_ENTRIES; ++i)
+            if (matches(apps::at(i).title, _filter)) _e[_n++] = Entry{Kind::App, (int8_t)i, Action::None, false};
+    } else if (_folder >= 0) {
+        _e[_n++] = Entry{Kind::Back, _folder, Action::None, false};
+        bool sep = true;
         for (int i = 0; i < apps::count() && _n < MAX_ENTRIES; ++i) {
-            const AppInfo& a = apps::at(i);
-            if (a.category != cat || !matches(a.title, _filter)) continue;
-            _e[_n++] = Entry{(int8_t)i, Action::Launch, sep && !_filter[0]};
+            if ((int)apps::at(i).category != _folder) continue;
+            _e[_n++] = Entry{Kind::App, (int8_t)i, Action::None, sep};
             sep = false;
-            first = false;
         }
+        if (_sel >= _n) _sel = _n - 1;
+        _scroll = 0;
+        return;
+    } else {
+        for (int c = 0; c < APP_CATEGORIES && _n < MAX_ENTRIES; ++c)
+            _e[_n++] = Entry{Kind::Folder, (int8_t)c, Action::None, false};
     }
     const Action acts[] = {Action::ShowDesktop, Action::Reboot};
     bool sep = true;
     for (Action a : acts) {
         if (!matches(actionLabel(a), _filter) || _n >= MAX_ENTRIES) continue;
-        _e[_n++] = Entry{-1, a, sep && _n > 0};
+        _e[_n++] = Entry{Kind::Action, -1, a, sep && _n > 0};
         sep = false;
     }
-    if (_sel >= _n) _sel = _n ? _n - 1 : 0;
     if (_filter[0]) _sel = 0;
+    if (_sel >= _n) _sel = _n ? _n - 1 : 0;
     _scroll = 0;
 }
 
@@ -81,21 +90,52 @@ StartMenu::Action StartMenu::onKey(const KeyEvent& e) {
     if (!_open) return Action::None;
     const int visible = (MENU_H - (theme::style() == theme::Style::Clasico ? 4 : HEAD_H + 2)) / ROW_H;
 
-    if (e.key == Key::Start || e.key == Key::Esc) { close(); return Action::Close; }
+    if (e.key == Key::Start) { close(); return Action::Close; }
 
-    if (e.key == Key::Enter) {
+    // Regresar de una carpeta (o borrar la búsqueda).
+    const bool back = e.key == Key::Esc || e.key == Key::Backspace || e.navLeft();
+    if (back) {
+        size_t l = strlen(_filter);
+        if (l > 0) {
+            if (e.key == Key::Esc) _filter[0] = 0; else if (e.key == Key::Backspace) _filter[l - 1] = 0; else return Action::None;
+            rebuild();
+            return Action::None;
+        }
+        if (_folder >= 0) {
+            int was = _folder;
+            _folder = -1;
+            rebuild();
+            _sel = was;                          // la carpeta de la que venimos
+        } else if (e.key == Key::Esc || e.key == Key::Backspace) {
+            close();
+            return Action::Close;
+        }
+        if (_sel < _scroll) _scroll = _sel;
+        return Action::None;
+    }
+
+    if (e.key == Key::Enter || e.navRight()) {
         if (_n == 0) return Action::None;
         const Entry& en = _e[_sel];
-        close();
-        if (en.appIndex >= 0) { _launch = &apps::at(en.appIndex); return Action::Launch; }
-        return en.action;
-    }
-    if (e.key == Key::Backspace) {
-        size_t l = strlen(_filter);
-        if (l == 0) { close(); return Action::Close; }
-        _filter[l - 1] = 0;
-        rebuild();
-        return Action::None;
+        switch (en.kind) {
+            case Kind::Folder:
+                _folder = en.index; _sel = 1; rebuild();
+                return Action::None;
+            case Kind::Back: {
+                int was = _folder;
+                _folder = -1; rebuild(); _sel = was;
+                return Action::None;
+            }
+            case Kind::App:
+                if (e.key != Key::Enter) return Action::None;
+                close();
+                _launch = &apps::at(en.index);
+                return Action::Launch;
+            case Kind::Action:
+                if (e.key != Key::Enter) return Action::None;
+                close();
+                return en.action;
+        }
     }
     if (e.navUp() && _n)   { _sel = (_sel - 1 + _n) % _n; }
     else if (e.navDown() && _n) { _sel = (_sel + 1) % _n; }
@@ -211,13 +251,30 @@ void StartMenu::draw(LovyanGFX& g) {
         uint16_t c = sel ? theme::WHITE : ink;
         g.setTextDatum(lgfx::textdatum_t::middle_left);
         g.setTextColor(c);
-        if (en.appIndex >= 0) {
-            const AppInfo& a = apps::at(en.appIndex);
-            ui::drawIcon(g, a.icon, listX + 3, ry, 12);
-            ui::drawTextFit(g, a.title, listX + 19, ry + ROW_H / 2, listW - 22);
-        } else {
-            drawActionGlyph(g, en.action, listX + 3, ry, c);
-            ui::drawTextFit(g, actionLabel(en.action), listX + 19, ry + ROW_H / 2, listW - 22);
+        const int ty = ry + ROW_H / 2;
+        switch (en.kind) {
+            case Kind::App: {
+                const AppInfo& a = apps::at(en.index);
+                ui::drawIcon(g, a.icon, listX + 3, ry, 12);
+                ui::drawTextFit(g, a.title, listX + 19, ty, listW - 22);
+                break;
+            }
+            case Kind::Folder:
+                ui::drawIcon(g, ui::Icon::Folder, listX + 3, ry, 12);
+                ui::drawTextFit(g, categoryName((AppCategory)en.index), listX + 19, ty, listW - 30);
+                g.setTextColor(sel ? theme::WHITE : dim);
+                ui::drawText(g, "\xC2\xBB", listX + listW - 9, ty);     // »
+                break;
+            case Kind::Back:
+                g.setTextColor(sel ? theme::WHITE : theme::ORANGE);
+                ui::drawText(g, "\xC2\xAB", listX + 5, ty);              // «
+                g.setTextColor(c);
+                ui::drawTextFit(g, categoryName((AppCategory)en.index), listX + 19, ty, listW - 22);
+                break;
+            case Kind::Action:
+                drawActionGlyph(g, en.action, listX + 3, ry, c);
+                ui::drawTextFit(g, actionLabel(en.action), listX + 19, ty, listW - 22);
+                break;
         }
     }
     // Barra de desplazamiento

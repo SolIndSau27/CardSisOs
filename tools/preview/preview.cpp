@@ -16,6 +16,8 @@
 #include "ui/Taskbar.h"
 #include "ui/Text.h"
 #include "ui/Toast.h"
+#include "apps/AppRegistry.h"
+#include "core/WindowManager.h"
 
 void preview_setTime(uint32_t t);
 
@@ -56,6 +58,26 @@ int main(int argc, char** argv) {
     tb.draw(c, true, nullptr, 0);
     menu.draw(c);
     save(c, out + "/start_menu.ppm");
+
+    // Carpeta "Juegos y música" abierta.
+    menu.open();
+    { KeyEvent d; d.key = Key::Down; menu.onKey(d); menu.onKey(d);
+      KeyEvent r; r.key = Key::Enter; menu.onKey(r); }
+    ui::drawWallpaper(c, theme::SCREEN_W, theme::DESKTOP_H);
+    tb.draw(c, true, nullptr, 0);
+    menu.draw(c);
+    save(c, out + "/start_folder.ppm");
+
+    // Acordeón con fuelle abierto, dos botones y un bajo.
+    wm::open(*apps::find("accordion"));
+    App* acc = wm::focusedApp();
+    auto press = [&](char ch) { KeyEvent k; k.key = Key::Char; k.ch = ch; acc->onKey(k); };
+    press(' '); press('e'); press('g'); press('2');
+    for (int i = 0; i < 20; ++i) acc->onTick(1000 + i * 50);
+    c.fillScreen(theme::BLACK);
+    wm::draw(c);
+    tb.draw(c, false, nullptr, 0);
+    save(c, out + "/accordion.ppm");
 
     c.fillScreen(theme::CHARCOAL);
     ui::drawLogo(c, 60, 67, 100);

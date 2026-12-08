@@ -50,6 +50,8 @@ Rect          clientArea();
 
 // Bucle del kernel ----------------------------------------------------------
 bool onKey(const KeyEvent& e);              // envía la tecla a la ventana enfocada
+void onKeyUp(const KeyEvent& e);            // tecla soltada: a toda app que lo pida
+App* focusedApp();                          // nullptr si se ve el escritorio
 bool tick(uint32_t nowMs);                  // true si hay que redibujar
 bool draw(LovyanGFX& g);                    // true si dibujó una ventana (tapa el escritorio)
 

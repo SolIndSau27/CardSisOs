@@ -120,6 +120,18 @@ bool onKey(const KeyEvent& e) {
     return true;
 }
 
+void onKeyUp(const KeyEvent& e) {
+    // A todas (no sólo la enfocada): si el usuario cambió de ventana con una
+    // nota sostenida, la app igual se entera de que se soltó.
+    for (int i = 0; i < s_count; ++i)
+        if (s_win[i].app->wantsKeyUp()) s_win[i].app->onKey(e);
+}
+
+App* focusedApp() {
+    int f = focused();
+    return f < 0 ? nullptr : s_win[f].app;
+}
+
 bool tick(uint32_t now) {
     bool redraw = s_dirty;
     s_dirty = false;

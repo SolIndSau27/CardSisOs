@@ -28,6 +28,9 @@ bool pollKey(KeyEvent&) { return false; }
 bool anyKeyHeld() { return false; }
 void beep(uint16_t, uint16_t) {}
 void clickSound() {}
+void toneWave(int, float, const uint8_t*, size_t, uint8_t) {}
+void toneStop(int) {}
+void toneStopAll() {}
 }
 
 namespace sysclock {

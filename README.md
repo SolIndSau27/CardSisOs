@@ -8,6 +8,7 @@ by **Soluciones Saucedo**: [solucionessaucedo.com](https://solucionessaucedo.com
 ![Arranque](docs/img/splash_1600.png)
 ![Inicio](docs/img/desktop.png)
 ![Menú Inicio](docs/img/start_menu.png)
+![Acordeón](docs/img/accordion.png)
 
 ---
 
@@ -25,7 +26,7 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 
 - [x] **Fase 1**: estructura, HAL, splash animado, escritorio, barra de tareas
 - [x] **Fase 2**: gestor de ventanas, menú Inicio con búsqueda, Alt+Tab, 3 estilos de interfaz, app Acerca de, modo dev
-- [ ] **Fase 3** (en curso): ~~Configuración + WiFi~~ ✓, ~~actualización por WiFi~~ ✓, Archivos, Notas, Terminal, Calculadora, Tareas
+- [ ] **Fase 3** (en curso): ~~Configuración + WiFi~~ ✓, ~~actualización por WiFi~~ ✓, ~~menú con carpetas~~ ✓, ~~Acordeón~~ ✓, Archivos, Notas, Terminal, Calculadora, Tareas
 - [ ] **Fase 4**: instalar apps desde un link (descarga por WiFi a la microSD), dos tipos:
   - **Apps en script** (Lua): abren como ventanas de CardSisOs y usan su API (dibujo, teclado, WiFi, archivos)
   - **Firmwares `.bin`**: se instalan en una partición aparte y corren en lugar del sistema; al reiniciar con una tecla se vuelve a CardSisOs
@@ -44,6 +45,25 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 | Cerrar ventana | `Ctrl` + `W` |
 | Minimizar | `Ctrl` + `M` |
 | Mostrar escritorio | `Ctrl` + `D` |
+
+## Acordeón (Juegos y música)
+
+Acordeón diatónico de botones, bisonoro como uno de verdad (cada botón da una nota
+al cerrar el fuelle y otra al abrir), en los 12 tonos y con 6 sonidos sintetizados.
+
+| | Teclas |
+|---|---|
+| Hilera 1 (p. ej. Sol) | `Q` … `P` |
+| Hilera 2 (p. ej. Do) | `A` … `'` |
+| Hilera 3 (p. ej. Fa) | `Z` … `/` |
+| Bajos (bajo y acorde de I, IV, V, ♭VII, vi, II) | `1` … `=` |
+| Abrir el fuelle | mantener `Espacio` (suelto = cerrar) |
+| Cambiar tono (GCF, FB♭E♭, EAD, ADG…) | `Tab` (`Shift`+`Tab` regresa) |
+| Cambiar sonido | `Fn` + `,` / `/` |
+| Octava | `Fn` + `;` / `.` |
+
+Los sonidos se generan con tablas de onda: el "musette" (voces desafinadas que
+baten) va dentro de la misma tabla, así cada nota ocupa un solo canal de audio.
 
 ## Cómo compilar y flashear (sin permisos de administrador)
 
@@ -93,7 +113,7 @@ funcionando. Si la nueva no llega al escritorio, el equipo regresa solo a la ant
 
 ### Publicar una versión (desarrolladores)
 
-1. Sube `CARDSISOS_VERSION` en `src/core/Version.h` y haz push (a la rama de desarrollo o a `main`).
+1. Sube `CARDSISOS_VERSION` (y escribe la nota en `CARDSISOS_NOTES`) en `src/core/Version.h` y haz push (a la rama de desarrollo o a `main`).
 2. Si esa versión no está publicada todavía, GitHub Actions la compila y la publica sola en
    [cardsisos-releases](https://github.com/SolIndSau27/cardsisos-releases)
    (`firmware.bin`, `manifest.json` y la imagen completa para instalar por USB).
@@ -118,10 +138,12 @@ src/
       Hal.*           Pantalla, audio, batería, microSD, sistema
       Input.*         Teclado físico -> KeyEvent (flechas, Inicio, Alt+Tab…)
       KeyEvent.h      Evento de teclado que reciben las apps
+  audio/Synth.*       Sintetizador por tablas de onda y asignador de 8 voces
   ui/                 Widgets: Logo, Splash, Desktop, Taskbar, Toast, Icons, Text
   apps/
     App.h             Interfaz común: onOpen / onKey / onDraw / onTick / onClose
-    AppRegistry.*     Catálogo de apps (agregar una app = agregar una fila)
+    AppRegistry.*     Catálogo de apps y carpetas (agregar una app = agregar una fila)
+    Accordion/        Acordeón de botones
 data/                 Assets para la microSD / LittleFS
 tools/preview/        Renderizador de capturas en PC (usa el mismo código de UI)
 docs/img/             Capturas

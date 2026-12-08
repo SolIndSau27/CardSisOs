@@ -18,7 +18,7 @@ namespace input {
 static constexpr int ROWS = 4, COLS = 14;
 static constexpr uint32_t REPEAT_DELAY_MS = 420;
 static constexpr uint32_t REPEAT_RATE_MS  = 65;
-static constexpr int QUEUE_SIZE = 16;
+static constexpr int QUEUE_SIZE = 32;
 
 // Posiciones de teclas especiales en la matriz lógica 4x14.
 static inline int idx(int x, int y) { return y * COLS + x; }
@@ -43,6 +43,7 @@ static uint32_t s_repeatNext  = 0;
 static bool     s_optClean    = false;   // Opt pulsado sin otra tecla
 static bool     s_btnPrev     = false;
 static bool     s_switching   = false;   // Alt + Tab en curso
+static KeyEvent s_down[ROWS * COLS];      // evento emitido al presionar cada tecla
 
 static void push(const KeyEvent& e) {
     uint8_t next = (s_head + 1) % QUEUE_SIZE;
@@ -121,10 +122,21 @@ void update(uint32_t now) {
         KeyEvent e = translate(i, m);
         if (e.key == Key::Switch) s_switching = true;
         push(e);
+        s_down[i] = e;
         s_repeatIdx  = i;
         s_repeatEvt  = e;
         s_repeatEvt.repeat = true;
         s_repeatNext = now + REPEAT_DELAY_MS;
+    }
+
+    // Teclas soltadas: el mismo evento de la pulsación, marcado como "up".
+    for (int i = 0; i < ROWS * COLS; ++i) {
+        if (!(released & (1ULL << i)) || isModifier(i) || s_down[i].key == Key::None) continue;
+        KeyEvent e = s_down[i];
+        e.up = true;
+        e.repeat = false;
+        push(e);
+        s_down[i] = KeyEvent();
     }
 
     // Al soltar Alt termina el Alt + Tab (como en Windows).
