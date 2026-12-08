@@ -77,6 +77,7 @@ jobs:
         if: steps.exists.outputs.skip != 'true'
         id: files
         run: |
+          trap 'echo "::error::Preparar archivos falló en: $BASH_COMMAND"' ERR
           V=${{ steps.ver.outputs.version }}
           B=.pio/build/cardputer
           mkdir -p out
@@ -104,7 +105,12 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
           V=${{ steps.ver.outputs.version }}
-          gh release create "v$V" out/firmware.bin out/manifest.json out/CardSisOs-$V-completo.bin \
-            --repo "$RELEASES_REPO" --title "CardSisOs $V" \
-            --notes "Actualización por WiFi: Configuración › Actualizaciones. Instalación desde cero: CardSisOs-$V-completo.bin en la dirección 0x0." \
-            --latest
+          # Si falla, el mensaje de gh queda como anotación visible en el commit.
+          if ! out=$(gh release create "v$V" out/firmware.bin out/manifest.json out/CardSisOs-$V-completo.bin \
+              --repo "$RELEASES_REPO" --title "CardSisOs $V" \
+              --notes "Actualización por WiFi: Configuración › Actualizaciones. Instalación desde cero: CardSisOs-$V-completo.bin en la dirección 0x0." \
+              --latest 2>&1); then
+            echo "::error::gh release create: $(echo "$out" | tr '\n' ' ' | head -c 600)"
+            exit 1
+          fi
+          echo "$out"
