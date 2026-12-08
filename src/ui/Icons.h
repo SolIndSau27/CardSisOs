@@ -14,7 +14,7 @@ namespace ui {
 
 enum class Icon : uint8_t {
     Files, Notepad, Settings, Terminal, Calculator, TaskManager, About,
-    SerialMonitor, Modbus, Sensor, Folder, File, Generic, Accordion,
+    SerialMonitor, Modbus, Sensor, Folder, File, Generic, Accordion, Network,
 };
 
 // Dibuja el ícono con su esquina superior izquierda en (x, y). size: 24 o 12.

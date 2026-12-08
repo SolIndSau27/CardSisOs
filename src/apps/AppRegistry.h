@@ -10,8 +10,8 @@
 #include "ui/Icons.h"
 
 // Cada categoría es una carpeta del menú Inicio.
-enum class AppCategory : uint8_t { System, Apps, Games, Industrial };
-constexpr int APP_CATEGORIES = 4;
+enum class AppCategory : uint8_t { System, Apps, Network, Games, Industrial };
+constexpr int APP_CATEGORIES = 5;
 const char* categoryName(AppCategory c);
 
 struct AppInfo {

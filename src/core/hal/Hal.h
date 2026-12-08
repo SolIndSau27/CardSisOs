@@ -72,6 +72,13 @@ bool     sdMount();                      // monta la microSD (idempotente)
 bool     sdMounted();
 void     sdUnmount();
 
+// --- Puerto Grove (G2 / G1) -------------------------------------------------------
+// Una sola app a la vez puede usarlo (UART o I2C). acquire() devuelve false si
+// otra app lo tiene; name es el título que se muestra en el aviso.
+bool        groveAcquire(const void* owner, const char* name);
+void        groveRelease(const void* owner);
+const char* groveOwnerName();       // "" si está libre
+
 // --- Sistema -----------------------------------------------------------------
 uint32_t freeHeap();
 uint32_t totalHeap();

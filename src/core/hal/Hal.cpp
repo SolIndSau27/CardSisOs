@@ -120,6 +120,19 @@ bool sdMount() {
     return s_sdMounted;
 }
 bool sdMounted() { return s_sdMounted; }
+
+static const void* s_groveOwner = nullptr;
+static const char* s_groveName  = "";
+bool groveAcquire(const void* owner, const char* name) {
+    if (s_groveOwner && s_groveOwner != owner) return false;
+    s_groveOwner = owner;
+    s_groveName = name;
+    return true;
+}
+void groveRelease(const void* owner) {
+    if (s_groveOwner == owner) { s_groveOwner = nullptr; s_groveName = ""; }
+}
+const char* groveOwnerName() { return s_groveName; }
 void sdUnmount() {
     if (!s_sdMounted) return;
     SD.end();

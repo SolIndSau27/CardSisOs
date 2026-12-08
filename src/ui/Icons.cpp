@@ -131,6 +131,17 @@ void sensor(Pen& p) {
     for (int i = 0; i < 3; ++i) p.hline(16, 5 + i * 3, 3, theme::GRAY);
 }
 
+// Monitor de red: arcos de WiFi sobre una gráfica.
+void network(Pen& p) {
+    p.rrect(1, 13, 22, 10, 2, theme::CHARCOAL_LIGHT);
+    const float pts[] = {20, 17, 19, 15, 18, 20};
+    for (int i = 0; i < 6; ++i) p.rect(3 + i * 3.2f, pts[i], 2, 22 - pts[i], i == 4 ? theme::ORANGE : BLUE);
+    const int cx = p.X(12), cy = p.Y(11);
+    for (int r = 0; r < 3; ++r)
+        p.g.fillArc(cx, cy, p.L(4 + r * 3.5f), p.L(2.6f + r * 3.5f), 225, 315, r == 0 ? theme::ORANGE : theme::GRAY_LIGHT);
+    p.circle(12, 10.5f, 1.4f, theme::ORANGE);
+}
+
 void generic(Pen& p) {
     p.rrect(2, 2, 20, 20, 3, theme::GRAY_DARK);
     p.rect(2, 2, 20, 5, theme::ORANGE);
@@ -167,6 +178,7 @@ void drawIcon(LovyanGFX& g, Icon icon, int x, int y, int size) {
         case Icon::Modbus:        modbus(p); break;
         case Icon::Sensor:        sensor(p); break;
         case Icon::Accordion:     accordion(p); break;
+        case Icon::Network:       network(p); break;
         default:                  generic(p); break;
     }
 }

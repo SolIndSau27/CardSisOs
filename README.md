@@ -10,6 +10,8 @@ by **Soluciones Saucedo**: [solucionessaucedo.com](https://solucionessaucedo.com
 ![Menú Inicio](docs/img/start_menu.png)
 ![Acordeón](docs/img/accordion.png)
 ![Calculadora](docs/img/calculator.png)
+![Canales WiFi](docs/img/net_canal.png)
+![Puertos abiertos](docs/img/net_puertos.png)
 
 ---
 
@@ -31,7 +33,7 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 - [ ] **Fase 4**: instalar apps desde un link (descarga por WiFi a la microSD), dos tipos:
   - **Apps en script** (Lua): abren como ventanas de CardSisOs y usan su API (dibujo, teclado, WiFi, archivos)
   - **Firmwares `.bin`**: se instalan en una partición aparte y corren en lugar del sistema; al reiniciar con una tecla se vuelve a CardSisOs
-- [ ] Futuro: monitor serial, Modbus, sensores Grove
+- [x] Redes e industrial: Monitor de red (redes, canales, señal, ping, equipos, puertos, velocidad), Monitor serial, Modbus RTU/TCP, Sensores Grove
 
 ## Teclado
 
@@ -55,6 +57,10 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 | **Bloc de notas** | `Fn`+flechas mueven el cursor, `Ctrl`+`S` guarda (en `/notas`), `Ctrl`+`G` guardar como, `Ctrl`+`N` nuevo, `Ctrl`+`O` abre el Explorador |
 | **Terminal** | `ayuda` lista los comandos: `ls cd cat mkdir rm mv cp touch echo df mem bat wifi ip redes apps abrir brillo vol reiniciar`. `Tab` completa nombres, `Fn`+`;`/`.` historial |
 | **Calculadora** | Escribe y `Enter`: `2+3*4`, `(1+2)^2`, `raiz(2)`, `sen(30)`, `15%*200`, `ans/2`, `pi`. Ángulos en grados |
+| **Monitor de red** (Redes) | Pestañas con `Tab`: **Redes** (intensidad, canal, seguridad; `Enter` detalles), **Canal** (ocupación de los canales 1-13), **Señal** (gráfica de tu conexión, IP y módem), **Ping** (equipo o dominio + `Enter`), **Equipos** (`Enter` busca los equipos de tu red; `P` revisa sus puertos abiertos y marca en rojo los riesgosos), **Vel.** (prueba de velocidad de descarga) |
+| **Monitor serial** (Industrial) | UART por el Grove (RX = G1, TX = G2) o por USB. Escribe y `Enter` envía. `Ctrl`+`B` baudios, `Ctrl`+`E` fin de línea, `Ctrl`+`H` hex, `Ctrl`+`K` pausa, `Ctrl`+`L` limpiar, `Ctrl`+`P` Grove/USB, `Ctrl`+`X` intercambia RX/TX |
+| **Modbus RTU/TCP** (Industrial) | Maestro Modbus. RTU por el Grove con un adaptador RS-485, o TCP por WiFi. `Fn`+`;`/`.` eligen el campo, `Fn`+`,`/`/` cambian el valor (o escribe el número), `Enter` envía, `P` sondeo cada segundo, `H` hexadecimal. Funciones 01, 02, 03, 04, 05 y 06 |
+| **Sensores Grove** (Industrial) | **I2C**: busca dispositivos y lee SHT3x/SHT4x (ENV III/IV), BMP280/BME280 y BH1750. **Analógico**: voltaje en G1 y G2. **IMU**: acelerómetro y giroscopio del ADV. `Tab` cambia, `R` vuelve a buscar |
 | **Administrador de tareas** | Pestaña Apps (`Enter` ir, `X` finalizar) y Rendimiento (memoria, WiFi, batería). `Tab` cambia de pestaña |
 
 ## Acordeón (Juegos y música)

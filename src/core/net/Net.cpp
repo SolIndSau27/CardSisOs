@@ -406,5 +406,32 @@ const char* scanSsid(int i) {
 }
 int  scanRssi(int i)      { return WiFi.RSSI(i); }
 bool scanOpen(int i)      { return WiFi.encryptionType(i) == WIFI_AUTH_OPEN; }
+int  scanChannel(int i)   { return WiFi.channel(i); }
+const char* scanAuth(int i) {
+    switch (WiFi.encryptionType(i)) {
+        case WIFI_AUTH_OPEN:            return "Abierta";
+        case WIFI_AUTH_WEP:             return "WEP";
+        case WIFI_AUTH_WPA_PSK:         return "WPA";
+        case WIFI_AUTH_WPA2_PSK:        return "WPA2";
+        case WIFI_AUTH_WPA_WPA2_PSK:    return "WPA/WPA2";
+        case WIFI_AUTH_WPA2_ENTERPRISE: return "WPA2-Ent";
+        case WIFI_AUTH_WPA3_PSK:        return "WPA3";
+        case WIFI_AUTH_WPA2_WPA3_PSK:   return "WPA2/WPA3";
+        default:                        return "?";
+    }
+}
+void scanBssid(int i, char* out, int n) {
+    const uint8_t* b = WiFi.BSSID(i);
+    if (!b) { strncpy(out, "-", n); return; }
+    snprintf(out, n, "%02X:%02X:%02X:%02X:%02X:%02X", b[0], b[1], b[2], b[3], b[4], b[5]);
+}
+void gatewayString(char* out, int n) {
+    if (!connected()) { strncpy(out, "-", n); return; }
+    strncpy(out, WiFi.gatewayIP().toString().c_str(), n);
+    out[n - 1] = 0;
+}
+uint32_t localIp()   { return connected() ? (uint32_t)WiFi.localIP() : 0; }
+uint32_t subnetMask(){ return connected() ? (uint32_t)WiFi.subnetMask() : 0; }
+int  channel()       { return connected() ? WiFi.channel() : 0; }
 
 }  // namespace net

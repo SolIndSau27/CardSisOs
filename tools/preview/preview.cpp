@@ -91,6 +91,21 @@ int main(int argc, char** argv) {
     tb.draw(c, false, nullptr, 0);
     save(c, out + "/calculator.ppm");
 
+    // Monitor de red: cada pestaña.
+    wm::open(*apps::find("netmon"));
+    App* nm = wm::focusedApp();
+    for (int k = 0; k < 6; ++k) nm->onTick(1000 + k * 600);
+    const char* names[] = {"net_redes", "net_canal", "net_senal", "net_ping", "net_equipos", "net_vel"};
+    for (int t = 0; t < 6; ++t) {
+        c.fillScreen(theme::BLACK); wm::draw(c); tb.draw(c, false, nullptr, 0);
+        save(c, out + "/" + names[t] + ".ppm");
+        KeyEvent tab; tab.key = Key::Tab; nm->onKey(tab);
+        if (t == 3) { KeyEvent p; p.key = Key::Char; p.ch = 'p'; }
+    }
+    { KeyEvent k; k.key = Key::Tab; for (int i = 0; i < 4; ++i) nm->onKey(k);
+      KeyEvent p; p.key = Key::Char; p.ch = 'p'; nm->onKey(p);
+      c.fillScreen(theme::BLACK); wm::draw(c); tb.draw(c, false, nullptr, 0); save(c, out + "/net_puertos.ppm"); }
+
     c.fillScreen(theme::CHARCOAL);
     ui::drawLogo(c, 60, 67, 100);
     ui::drawLogo(c, 180, 67, 100, 1, 1, ui::LogoStyle::Tile);

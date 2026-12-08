@@ -37,6 +37,13 @@ int   scanCount();                               // -1 mientras escanea
 const char* scanSsid(int i);
 int   scanRssi(int i);
 bool  scanOpen(int i);                           // sin contraseña
+int   scanChannel(int i);
+const char* scanAuth(int i);                     // "WPA2", "Abierta", ...
+void  scanBssid(int i, char* out, int n);        // MAC del punto de acceso
+void  gatewayString(char* out, int n);           // puerta de enlace (módem)
+uint32_t localIp();                              // en orden de red (como IPAddress)
+uint32_t subnetMask();
+int   channel();                                 // canal de la red conectada
 int   scanError();                               // 0 = bien; <0 = falló el escaneo
 int   logCount();                                // bitácora de diagnóstico
 void  logGet(int i, char* out, int n);           // 0 = línea más antigua

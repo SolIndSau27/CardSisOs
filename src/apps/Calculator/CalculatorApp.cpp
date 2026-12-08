@@ -136,7 +136,7 @@ void CalculatorApp::format(double v, char* out, size_t n) {
 // --- App ---------------------------------------------------------------------
 
 void CalculatorApp::onKey(const KeyEvent& e) {
-    if (e.key == Key::Esc || e.key == Key::Char && e.ch == '`' && !e.mods) {
+    if (e.key == Key::Esc || (e.key == Key::Char && e.ch == '`' && !e.mods)) {
         if (_edit.length() == 0) { requestClose(); return; }
         _edit.clear(); _preview[0] = 0; _recall = -1; requestRedraw(); return;
     }
