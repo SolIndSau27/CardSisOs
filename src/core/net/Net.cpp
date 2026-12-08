@@ -229,6 +229,10 @@ void update(uint32_t now) {
             log_i("[wifi] escaneo terminado: %d redes (error %d)", s_scanCount, s_scanError);
             if (s_reconnectAfterScan) { s_reconnectAfterScan = false; startConnect(); }
         }
+        // Mientras se escanea estando conectado, WiFi.status() parpadea: no dejar
+        // que la máquina de estados crea que se perdió la conexión y reconecte
+        // (eso cancelaría el escaneo y la lista saldría vacía).
+        if (s_scanning) return;
     }
 
     bool up = WiFi.status() == WL_CONNECTED;
