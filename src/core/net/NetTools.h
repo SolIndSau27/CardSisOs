@@ -43,7 +43,7 @@ int   deviceCount();
 const Device& device(int i);
 
 // --- Puertos abiertos de un equipo (auditoría de tu red) -------------------------
-struct OpenPort { uint16_t port; const char* name; bool risky; };
+struct OpenPort { uint16_t port; const char* name; bool risky; char banner[40]; };
 bool  portScanStart(uint32_t ip);           // ~35 puertos comunes (TCP)
 bool  portScanning();
 int   portScanProgress();                   // puertos revisados
@@ -51,6 +51,10 @@ int   portScanTotal();
 uint32_t portScanIp();
 int   openPortCount();
 const OpenPort& openPort(int i);
+
+// Resumen de auditoría de TU red (puertos del módem, WiFi débil cerca).
+struct AuditItem { char text[56]; uint8_t level; };   // 0 info, 1 aviso, 2 riesgo
+int   auditBuild(AuditItem* out, int max, int routerOpenPorts, const bool* portRisky);
 
 // --- Velocidad ---------------------------------------------------------------
 enum class SpeedState : uint8_t { Idle, Running, Done, Failed };

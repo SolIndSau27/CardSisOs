@@ -12,6 +12,7 @@
  *  Equipos:   Enter busca los equipos conectados a tu red; P revisa qué
  *             puertos (servicios) tiene abiertos el equipo elegido
  *  Velocidad: Enter mide la velocidad de descarga
+ *  Audit:     resumen de seguridad: WiFi débil cerca y puertos del módem
  */
 #include "NetMonitorApp.h"
 #include "core/Theme.h"
@@ -26,7 +27,7 @@
 App* createNetMonitorApp() { return new NetMonitorApp(); }
 
 static constexpr int TAB_H = 12;
-static const char* const kTabs[] = {"Redes", "Canal", "Señal", "Ping", "Equipos", "Vel."};
+static const char* const kTabs[] = {"Redes", "Canal", "Señal", "Ping", "Equip", "Vel", "Audit"};
 static constexpr uint16_t C_BLUE  = theme::rgb(0x3A, 0x8D, 0xDE);
 static constexpr uint16_t C_GREEN = theme::rgb(0x4C, 0xC0, 0x5A);
 static const uint16_t kHue[] = {
@@ -154,13 +155,13 @@ void NetMonitorApp::onDraw(LovyanGFX& g, const Rect& a) {
     const bool classic = theme::style() == theme::Style::Clasico;
     int x = a.x + 1;
     for (int t = 0; t < T_COUNT; ++t) {
-        int w = ui::textWidth(kTabs[t]) + 6;
+        int w = ui::textWidth(kTabs[t]) + 4;
         bool on = t == _tab;
         g.fillRoundRect(x, a.y + 1, w, TAB_H + 2, 3, on ? theme::ORANGE : (classic ? theme::GRAY_LIGHT : theme::CHARCOAL_LIGHT));
         g.setTextDatum(lgfx::textdatum_t::middle_center);
         g.setTextColor(on ? theme::WHITE : theme::windowFgDim());
         ui::drawText(g, kTabs[t], x + w / 2, a.y + 1 + TAB_H / 2 + 1);
-        x += w + 2;
+        x += w + 1;
     }
     g.drawFastHLine(a.x, a.y + TAB_H + 2, a.w, theme::ORANGE);
     Rect b = a;
@@ -172,6 +173,7 @@ void NetMonitorApp::onDraw(LovyanGFX& g, const Rect& a) {
         case T_PING:    drawPing(g, b); break;
         case T_DEVICES: if (_portView) drawPorts(g, b); else drawDevices(g, b); break;
         case T_SPEED:   drawSpeed(g, b); break;
+        case T_AUDIT:   drawAudit(g, b); break;
     }
 }
 
@@ -508,10 +510,75 @@ void NetMonitorApp::drawPorts(LovyanGFX& g, const Rect& a) {
         snprintf(buf, sizeof(buf), "%5u", p.port);
         ui::drawText(g, buf, x, y);
         g.setTextColor(p.risky ? theme::ERR_RED : fg);
-        ui::drawTextFit(g, p.name, x + 34, y, colW - 36);
+        if (p.banner[0] && n <= rows) {
+            ui::drawTextFit(g, p.name, x + 34, y, 70);
+            g.setTextColor(dim);
+            char bn[44]; snprintf(bn, sizeof(bn), "· %s", p.banner);
+            ui::drawTextFit(g, bn, x + 106, y, colW - 108);
+        } else ui::drawTextFit(g, p.name, x + 34, y, colW - 36);
     }
     g.setTextColor(risky ? theme::ERR_RED : dim);
     if (risky) snprintf(buf, sizeof(buf), "%d en rojo: ¿deben estar abiertos?", risky);
     else snprintf(buf, sizeof(buf), "Esc: volver a la lista");
     ui::drawTextFit(g, buf, a.x + 3, a.y + a.h - 5, a.w - 6);
+}
+
+int NetMonitorApp::weakWifiCount(bool list[8], int ssidIdx[8]) const {
+    int n = 0;
+    for (int i = 0; i < _apN && n < 8; ++i) {
+        bool weak = !strcmp(_ap[i].auth, "Abierta") || !strcmp(_ap[i].auth, "WEP") || !strcmp(_ap[i].auth, "WPA");
+        if (weak) { ssidIdx[n] = i; list[n] = !strcmp(_ap[i].auth, "Abierta") || !strcmp(_ap[i].auth, "WEP"); ++n; }
+    }
+    return n;
+}
+
+void NetMonitorApp::drawAudit(LovyanGFX& g, const Rect& a) {
+    if (!net::connected()) { notConnected(g, a); return; }
+    const uint16_t fg = theme::windowFg(), dim = theme::windowFgDim();
+    char buf[56];
+    int y = a.y + 3;
+    g.setTextDatum(lgfx::textdatum_t::middle_left);
+    auto line = [&](uint8_t lv, const char* t) {
+        uint16_t c = lv == 2 ? theme::ERR_RED : lv == 1 ? theme::WARN_YELLOW : theme::OK_GREEN;
+        g.fillCircle(a.x + 6, y + 4, 3, c);
+        g.setTextColor(lv == 2 ? theme::ERR_RED : fg);
+        ui::drawTextFit(g, t, a.x + 14, y + 4, a.w - 18);
+        y += 12;
+    };
+    g.setTextColor(theme::ORANGE);
+    ui::drawText(g, "Auditoría de tu red", a.x + 3, y); y += 13;
+
+    // Tu conexión
+    const char* myAuth = "?";
+    for (int i = 0; i < _apN; ++i) if (!strcmp(_ap[i].ssid, net::ssid())) { myAuth = _ap[i].auth; break; }
+    bool meWeak = !strcmp(myAuth, "Abierta") || !strcmp(myAuth, "WEP") || !strcmp(myAuth, "WPA");
+    snprintf(buf, sizeof(buf), "Tu WiFi (%s): %s", net::ssid(), myAuth);
+    line(meWeak ? 2 : 0, buf);
+
+    // Redes débiles cercanas
+    bool open8[8]; int idx8[8];
+    int weak = weakWifiCount(open8, idx8);
+    if (weak) { snprintf(buf, sizeof(buf), "%d red(es) abierta/WEP/WPA cerca", weak); line(1, buf); }
+    else line(0, "No hay redes abiertas o WEP cerca");
+
+    // Módem: puertos
+    char gw[20]; net::gatewayString(gw, sizeof(gw));
+    bool scanned = nettools::portScanIp() != 0;
+    bool isRouter = false; { char ip[20]; nettools::ipToStr(nettools::portScanIp(), ip, sizeof(ip)); isRouter = !strcmp(ip, gw); }
+    if (!scanned || !isRouter) {
+        line(0, "Módem: ve a Equipos, elige el módem y pulsa P");
+    } else {
+        int risky = 0, n = nettools::openPortCount();
+        for (int i = 0; i < n; ++i) if (nettools::openPort(i).risky) ++risky;
+        if (risky) { snprintf(buf, sizeof(buf), "Módem: %d puerto(s) de riesgo abiertos", risky); line(2, buf); }
+        else if (n) { snprintf(buf, sizeof(buf), "Módem: %d puertos abiertos (sin riesgo alto)", n); line(1, buf); }
+        else line(0, "Módem: sin puertos comunes abiertos");
+        // Puerto 7547 (TR-069) suele ser control remoto del proveedor.
+        for (int i = 0; i < n; ++i) if (nettools::openPort(i).port == 7547) { line(1, "Módem: TR-069 abierto (control del proveedor)"); break; }
+    }
+
+    // Consejos
+    g.setTextColor(dim);
+    y += 2;
+    ui::drawTextFit(g, "Sólo audita redes tuyas o con permiso.", a.x + 3, y + 4, a.w - 6);
 }

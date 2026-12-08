@@ -7,10 +7,10 @@
 #pragma once
 
 #define CARDSISOS_NAME        "CardSisOs"
-#define CARDSISOS_VERSION     "0.7.0"
+#define CARDSISOS_VERSION     "0.8.0"
 #define CARDSISOS_PHASE       "Fase 3"
 // Nota que ve el usuario al buscar actualizaciones (máx. ~90 caracteres).
-#define CARDSISOS_NOTES       "Nuevo: Monitor de red, Monitor serial, Modbus RTU/TCP y Sensores Grove"
+#define CARDSISOS_NOTES       "Auditoría de red: identifica los servicios de cada puerto y resume los riesgos"
 
 #define BRAND_COMPANY         "Soluciones Saucedo"
 #define BRAND_BYLINE          "by Soluciones Saucedo"

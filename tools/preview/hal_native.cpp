@@ -118,10 +118,11 @@ static Device s_d[] = {{0x4D01A8C0, {0x24,0x58,0x7C,1,2,3}, true, 0}, {0xFE01A8C
                        {0x0A01A8C0, {0x3C,0x22,0xFB,9,8,7}, true, 12}, {0x2101A8C0, {0xF0,0x9F,0xC2,4,5,6}, true, -1}};
 bool sweepStart() { return true; } void sweepStop() {} bool sweeping() { return false; } int sweepProgress() { return 254; }
 int deviceCount() { return 4; } const Device& device(int i) { return s_d[i]; }
-static OpenPort s_o[] = {{23, "Telnet", true}, {80, "HTTP (web)", false}, {443, "HTTPS (web)", false}, {7547, "TR-069 (módem)", true}};
+static OpenPort s_o[] = {{23, "Telnet", true, "BusyBox telnetd"}, {80, "HTTP (web)", false, "lighttpd 1.4"}, {443, "HTTPS (web)", false, ""}, {7547, "TR-069 (módem)", true, ""}};
 bool portScanStart(uint32_t) { return true; } bool portScanning() { return false; } int portScanProgress() { return 34; }
 int portScanTotal() { return 34; } uint32_t portScanIp() { return 0xFE01A8C0; } int openPortCount() { return 4; }
 const OpenPort& openPort(int i) { return s_o[i]; }
+int auditBuild(AuditItem*, int, int, const bool*) { return 0; }
 bool speedStart() { return true; } SpeedState speedState() { return SpeedState::Done; } float speedMbps() { return 7.4f; }
 uint32_t speedBytes() { return 1278416; } const char* speedError() { return ""; } void stopAll() {}
 void ipToStr(uint32_t ip, char* out, int n) { snprintf(out, n, "%u.%u.%u.%u", ip & 255, (ip >> 8) & 255, (ip >> 16) & 255, ip >> 24); }

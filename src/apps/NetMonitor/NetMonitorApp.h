@@ -18,7 +18,7 @@ public:
     void onTick(uint32_t nowMs) override;
 
 private:
-    enum Tab { T_NETS, T_CHAN, T_SIGNAL, T_PING, T_DEVICES, T_SPEED, T_COUNT };
+    enum Tab { T_NETS, T_CHAN, T_SIGNAL, T_PING, T_DEVICES, T_SPEED, T_AUDIT, T_COUNT };
     static constexpr int MAX_AP = 40;
     struct Ap { char ssid[33]; char bssid[18]; int8_t rssi; uint8_t ch; const char* auth; };
 
@@ -29,6 +29,8 @@ private:
     void drawPing(LovyanGFX& g, const Rect& a);
     void drawDevices(LovyanGFX& g, const Rect& a);
     void drawPorts(LovyanGFX& g, const Rect& a);
+    void drawAudit(LovyanGFX& g, const Rect& a);
+    int  weakWifiCount(bool list[8], int ssidIdx[8]) const;
     void drawSpeed(LovyanGFX& g, const Rect& a);
     void notConnected(LovyanGFX& g, const Rect& a);
 

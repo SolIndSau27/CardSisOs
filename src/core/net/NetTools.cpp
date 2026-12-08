@@ -243,6 +243,47 @@ static volatile int  s_openN = 0, s_portDone = 0;
 static volatile bool s_portScanning = false;
 static uint32_t      s_portIp = 0;
 
+// Lee un saludo corto del servicio para identificarlo (como 'nmap -sV' ligero).
+static void grabBanner(int fd, uint16_t port, char* out, int n) {
+    out[0] = 0;
+    bool http = port == 80 || port == 8080 || port == 8000 || port == 5000 || port == 443 || port == 8443 || port == 631;
+    // El socket es no bloqueante: damos un respiro para la respuesta.
+    if (http) {
+        const char* req = "HEAD / HTTP/1.0\r\n\r\n";
+        lwip_send(fd, req, strlen(req), 0);
+    }
+    char buf[256];
+    uint32_t t0 = millis();
+    int got = 0;
+    while (millis() - t0 < 350 && got < (int)sizeof(buf) - 1) {
+        int r = lwip_recv(fd, buf + got, sizeof(buf) - 1 - got, MSG_DONTWAIT);
+        if (r > 0) got += r;
+        else if (r == 0) break;
+        else { if (errno != EWOULDBLOCK && errno != EAGAIN) break; vTaskDelay(pdMS_TO_TICKS(20)); }
+    }
+    if (got <= 0) return;
+    buf[got] = 0;
+    if (http) {
+        // Buscar el encabezado Server:
+        for (char* p = buf; *p; ++p) if (!strncasecmp(p, "server:", 7)) {
+            p += 7; while (*p == ' ') ++p;
+            int k = 0; while (p[k] && p[k] != '\r' && p[k] != '\n' && k < n - 1) { out[k] = p[k]; ++k; } out[k] = 0;
+            return;
+        }
+        // Código de estado de la primera línea.
+        if (!strncmp(buf, "HTTP/", 5)) { int k = 0; while (buf[k] && buf[k] != '\r' && k < n - 1) { out[k] = buf[k]; ++k; } out[k] = 0; }
+        return;
+    }
+    // Servicios de texto (FTP, SSH, SMTP, Telnet): primera línea imprimible.
+    int k = 0;
+    for (int i = 0; i < got && k < n - 1; ++i) {
+        char c = buf[i];
+        if (c == '\r' || c == '\n') { if (k) break; else continue; }
+        if (c >= 0x20 && c < 0x7F) out[k++] = c;
+    }
+    out[k] = 0;
+}
+
 static void portTask(void*) {
     const int BATCH = 8;
     for (int i = 0; i < N_PORTS && net::connected(); i += BATCH) {
@@ -276,7 +317,9 @@ static void portTask(void*) {
                 lwip_getsockopt(fds[k], SOL_SOCKET, SO_ERROR, &err, &len);
                 if (err == 0 && s_openN < N_PORTS) {
                     const PortDef& d = kPorts[i + k];
-                    s_open[s_openN] = OpenPort{d.port, d.name, d.risky};
+                    OpenPort op; op.port = d.port; op.name = d.name; op.risky = d.risky;
+                    grabBanner(fds[k], d.port, op.banner, sizeof(op.banner));
+                    s_open[s_openN] = op;
                     s_openN = s_openN + 1;
                 }
                 lwip_close(fds[k]);
@@ -359,6 +402,20 @@ SpeedState  speedState() { return s_speed; }
 float       speedMbps()  { return s_mbps; }
 uint32_t    speedBytes() { return s_bytes; }
 const char* speedError() { return s_speedErr; }
+
+int auditBuild(AuditItem* out, int max, int routerOpenPorts, const bool* portRisky) {
+    int n = 0;
+    auto add = [&](uint8_t lv, const char* t) { if (n < max) { out[n].level = lv; snprintf(out[n].text, sizeof(out[n].text), "%s", t); ++n; } };
+    if (routerOpenPorts < 0) add(0, "Revisa los puertos del módem (Equipos > módem > P)");
+    else {
+        int risky = 0;
+        if (portRisky) for (int i = 0; i < routerOpenPorts; ++i) if (portRisky[i]) ++risky;
+        if (risky) add(2, "El módem tiene servicios de riesgo expuestos");
+        else if (routerOpenPorts) add(1, "El módem responde en algunos puertos");
+        else add(0, "El módem no deja puertos comunes abiertos");
+    }
+    return n;
+}
 
 void stopAll() { pingStop(); sweepStop(); }
 
