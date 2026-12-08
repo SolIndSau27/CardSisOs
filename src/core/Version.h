@@ -7,10 +7,10 @@
 #pragma once
 
 #define CARDSISOS_NAME        "CardSisOs"
-#define CARDSISOS_VERSION     "0.8.2"
+#define CARDSISOS_VERSION     "0.8.3"
 #define CARDSISOS_PHASE       "Fase 3"
 // Nota que ve el usuario al buscar actualizaciones (máx. ~90 caracteres).
-#define CARDSISOS_NOTES "WiFi: redes ordenadas por señal, hasta 24, y opción Otra red para escribir el nombre"
+#define CARDSISOS_NOTES "Arreglo: la búsqueda de redes ya no se queda colgada (error -3)"
 
 #define BRAND_COMPANY         "Soluciones Saucedo"
 #define BRAND_BYLINE          "by Soluciones Saucedo"
