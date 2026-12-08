@@ -72,6 +72,17 @@ int logoWidth(int h) {
     return s.w + (int)(s.t * 0.4f) + q;
 }
 
+void drawLogoTinted(LovyanGFX& g, int cx, int cy, int h, uint16_t sColor, uint16_t squareColor) {
+    SGeom s = sGeom(h);
+    int q   = (int)(s.t * 1.3f);
+    int gap = (int)(s.t * 0.4f);
+    int w   = s.w + gap + q;
+    int x0  = cx - w / 2;
+    int y0  = cy - h / 2;
+    drawS(g, x0, y0, h, 1.0f, sColor);
+    g.fillRect(x0 + s.w + gap, y0 + h - q, q, q, squareColor);
+}
+
 void drawLogo(LovyanGFX& g, int cx, int cy, int h, float strokeP, float squareP, LogoStyle style) {
     squareP = clamp01(squareP);
 

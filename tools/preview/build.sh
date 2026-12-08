@@ -11,7 +11,9 @@ SRCS=(
   "$GFX/lgfx/v1/lgfx_v1_platforms.cpp" "$GFX/lgfx/v1/lgfx_v1_panel.cpp"
   "$ROOT/src/ui/Text.cpp" "$ROOT/src/ui/Logo.cpp" "$ROOT/src/ui/Icons.cpp"
   "$ROOT/src/ui/Splash.cpp" "$ROOT/src/ui/Desktop.cpp" "$ROOT/src/ui/Taskbar.cpp"
-  "$ROOT/src/ui/Toast.cpp" "$ROOT/src/apps/AppRegistry.cpp"
+  "$ROOT/src/ui/Toast.cpp" "$ROOT/src/ui/Wallpaper.cpp" "$ROOT/src/ui/StartMenu.cpp"
+  "$ROOT/src/apps/AppRegistry.cpp" "$ROOT/src/apps/About/AboutApp.cpp" "$ROOT/src/apps/Settings/SettingsApp.cpp"
+  "$ROOT/src/core/WindowManager.cpp"
   "$ROOT/tools/preview/hal_native.cpp" "$ROOT/tools/preview/preview.cpp"
 )
 # Fuentes en C de LovyanGFX (decodificadores de imagen, QR, fuentes efont).

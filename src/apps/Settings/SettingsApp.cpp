@@ -15,6 +15,7 @@
 #include "core/net/Net.h"
 #include "core/net/Updater.h"
 #include "ui/Text.h"
+#include <Arduino.h>
 #include <stdio.h>
 #include <string.h>
 

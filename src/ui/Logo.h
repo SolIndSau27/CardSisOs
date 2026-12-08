@@ -32,6 +32,9 @@ void drawLogo(LovyanGFX& g, int cx, int cy, int height,
               float strokeProgress = 1.0f, float squareProgress = 1.0f,
               LogoStyle style = LOGO_STYLE);
 
+// Logo en colores propios (p. ej. marca de agua tenue en el fondo).
+void drawLogoTinted(LovyanGFX& g, int cx, int cy, int height, uint16_t sColor, uint16_t squareColor);
+
 // Versión miniatura (~11 px) para la barra de tareas y menús.
 void drawLogoMini(LovyanGFX& g, int x, int y);
 

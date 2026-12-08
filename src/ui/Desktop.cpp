@@ -11,6 +11,7 @@
 #include "Icons.h"
 #include "Logo.h"
 #include "Text.h"
+#include "Wallpaper.h"
 #include "apps/AppRegistry.h"
 #include "core/Theme.h"
 #include <M5GFX.h>
@@ -35,13 +36,7 @@ const AppInfo* Desktop::selected() const {
 }
 
 void Desktop::drawWallpaper(LovyanGFX& g) {
-    for (int y = 0; y < theme::DESKTOP_H; ++y) {
-        g.drawFastHLine(0, y, theme::SCREEN_W, theme::mix(theme::DESKTOP_TOP, theme::DESKTOP_BOTTOM, (uint8_t)(y * 255 / theme::DESKTOP_H)));
-    }
-    // Marca de agua discreta en la esquina inferior derecha.
-    g.setTextDatum(lgfx::textdatum_t::bottom_right);
-    g.setTextColor(theme::rgb(0x4A, 0x4A, 0x4A));
-    ui::drawText(g, "CardSisOs", theme::SCREEN_W - 3, theme::DESKTOP_H - 2);
+    ui::drawWallpaper(g, theme::SCREEN_W, theme::DESKTOP_H);
 }
 
 void Desktop::draw(LovyanGFX& g) {
