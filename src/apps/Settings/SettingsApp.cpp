@@ -123,7 +123,7 @@ void SettingsApp::keyWifi(const KeyEvent& e) {
         } else {
             // Si es la red guardada, se propone la contraseña ya conocida.
             if (strcmp(_ssid, net::ssid()) == 0) strncpy(_pass, settings::get().wifiPass, sizeof(_pass));
-            _showPass = false;
+            _showPass = true;                  // visible por omisión; Tab la oculta
             _page = Page::Password;
         }
     }
@@ -318,7 +318,7 @@ void SettingsApp::drawWifi(LovyanGFX& g, const Rect& a) {
 }
 
 void SettingsApp::drawPassword(LovyanGFX& g, const Rect& a) {
-    drawHeader(g, a, "Contraseña", "Tab: ver  Esc");
+    drawHeader(g, a, "Contraseña", _showPass ? "Tab: ocultar  Esc" : "Tab: ver  Esc");
     g.setTextDatum(lgfx::textdatum_t::top_left);
     g.setTextColor(theme::windowFg());
     char line[48];

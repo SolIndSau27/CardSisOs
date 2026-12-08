@@ -46,7 +46,7 @@ private:
     bool _scanWas = false;
     char _ssid[33] = "";
     char _pass[65] = "";
-    bool _showPass = false;
+    bool _showPass = true;
 
     // Estado observado para redibujar sólo cuando cambia
     uint8_t _lastNet = 255, _lastUpd = 255;
