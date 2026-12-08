@@ -18,6 +18,7 @@
 #include "ui/Toast.h"
 #include "apps/AppRegistry.h"
 #include "core/WindowManager.h"
+#include "core/Settings.h"
 
 void preview_setTime(uint32_t t);
 
@@ -41,6 +42,7 @@ int main(int argc, char** argv) {
     c.setColorDepth(16);
     c.createSprite(theme::SCREEN_W, theme::SCREEN_H);
     ui::setupText(c);
+    settings::get().animations = false;      // capturas en el estado final
 
     const uint32_t ts[] = {200, 500, 900, 1300, 1600};
     for (uint32_t t : ts) {
@@ -61,7 +63,7 @@ int main(int argc, char** argv) {
 
     // Carpeta "Juegos y música" abierta.
     menu.open();
-    { KeyEvent d; d.key = Key::Down; menu.onKey(d); menu.onKey(d);
+    { KeyEvent d; d.key = Key::Right; menu.onKey(d); menu.onKey(d); menu.onKey(d);
       KeyEvent r; r.key = Key::Enter; menu.onKey(r); }
     ui::drawWallpaper(c, theme::SCREEN_W, theme::DESKTOP_H);
     tb.draw(c, true, nullptr, 0);
@@ -88,8 +90,34 @@ int main(int argc, char** argv) {
     { const char* s = "ans*2+pi"; for (; *s; ++s) { KeyEvent k; k.key = Key::Char; k.ch = *s; calc->onKey(k); } }
     c.fillScreen(theme::BLACK);
     wm::draw(c);
-    tb.draw(c, false, nullptr, 0);
+    { TaskbarItem it[2] = {{"Acordeón", false, ui::Icon::Accordion}, {"Calcular", true, ui::Icon::Calculator}};
+      tb.draw(c, false, it, 2); }
     save(c, out + "/calculator.ppm");
+
+    // Configuración
+    wm::open(*apps::find("settings"));
+    c.fillScreen(theme::BLACK);
+    wm::draw(c);
+    { TaskbarItem it[3] = {{"Acordeón", false, ui::Icon::Accordion}, {"Calcular", false, ui::Icon::Calculator},
+                           {"Config.", true, ui::Icon::Settings}};
+      tb.draw(c, false, it, 3); }
+    save(c, out + "/settings.ppm");
+
+    // Menú Inicio: carpeta "Mis apps" y búsqueda
+    menu.open();
+    { KeyEvent d; d.key = Key::Down; menu.onKey(d); KeyEvent r; r.key = Key::Right; menu.onKey(r); menu.onKey(r);
+      KeyEvent en; en.key = Key::Enter; menu.onKey(en); }
+    ui::drawWallpaper(c, theme::SCREEN_W, theme::DESKTOP_H);
+    tb.draw(c, true, nullptr, 0);
+    menu.draw(c);
+    save(c, out + "/start_misapps.ppm");
+    menu.open();
+    { KeyEvent k; k.key = Key::Char; k.ch = 'c'; menu.onKey(k); k.ch = 'a'; menu.onKey(k); }
+    ui::drawWallpaper(c, theme::SCREEN_W, theme::DESKTOP_H);
+    tb.draw(c, true, nullptr, 0);
+    menu.draw(c);
+    save(c, out + "/start_search.ppm");
+    menu.close();
 
     // Monitor de red: una captura por pestaña.
     wm::open(*apps::find("netmon"));

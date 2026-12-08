@@ -54,6 +54,8 @@ void onKeyUp(const KeyEvent& e);            // tecla soltada: a toda app que lo 
 App* focusedApp();                          // nullptr si se ve el escritorio
 bool tick(uint32_t nowMs);                  // true si hay que redibujar
 bool draw(LovyanGFX& g);                    // true si dibujó una ventana (tapa el escritorio)
+bool needsBackdrop();                       // animando: dibujar el escritorio debajo
+void drawEffects(LovyanGFX& g);             // ventana que se cierra/minimiza (animación)
 
 // Alt + Tab -------------------------------------------------------------------
 bool switching();

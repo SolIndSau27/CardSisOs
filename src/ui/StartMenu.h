@@ -13,6 +13,7 @@
 #include "core/hal/KeyEvent.h"
 
 #include <M5GFX.h>
+#include "Anim.h"
 struct AppInfo;
 
 class StartMenu {
@@ -20,7 +21,7 @@ public:
     enum class Action : uint8_t { None, Close, Launch, ShowDesktop, Settings, Reboot };
 
     void open();
-    void close()            { _open = false; }
+    void close();
     bool isOpen() const     { return _open; }
 
     // Procesa una tecla. Si devuelve Action::Launch, app() indica cuál.
@@ -40,8 +41,12 @@ private:
         bool    sepBefore;  // línea separadora encima
     };
     void rebuild();
+    void rebuildModern();
+    Action onKeyModern(const KeyEvent& e);
+    void drawModern(LovyanGFX& g);
+    void navTo(int dir);                 // transición al entrar/salir de carpeta
 
-    static constexpr int MAX_ENTRIES = 24;
+    static constexpr int MAX_ENTRIES = 40;
     Entry  _e[MAX_ENTRIES];
     int    _n = 0;
     int    _sel = 0;
@@ -50,4 +55,10 @@ private:
     int8_t _folder = -1;            // categoría abierta o -1 en la raíz
     char   _filter[16] = "";
     const AppInfo* _launch = nullptr;
+    // Animación
+    bool     _closing = false;
+    uint32_t _openStart = 0, _closeStart = 0, _navStart = 0;
+    int8_t   _navDir = 0;
+    int      _rowScroll = 0;            // estilo Moderno: primera fila visible
+    anim::Follow _hlX, _hlY;            // resaltado que se desliza
 };

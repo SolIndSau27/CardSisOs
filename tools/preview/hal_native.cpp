@@ -56,6 +56,9 @@ static Values v;
 void load() {}
 void save() {}
 Values& get() { return v; }
+bool wasEmpty() { return false; }
+bool restoreFromSd() { return false; }
+void backupToSd() {}
 }
 namespace net {
 State state() { return State::Connected; }
@@ -126,4 +129,18 @@ int auditBuild(AuditItem*, int, int, const bool*) { return 0; }
 bool speedStart() { return true; } SpeedState speedState() { return SpeedState::Done; } float speedMbps() { return 7.4f; }
 uint32_t speedBytes() { return 1278416; } const char* speedError() { return ""; } void stopAll() {}
 void ipToStr(uint32_t ip, char* out, int n) { snprintf(out, n, "%u.%u.%u.%u", ip & 255, (ip >> 8) & 255, (ip >> 16) & 255, ip >> 24); }
+}
+
+// --- Apps de usuario (Lua) y Tienda: sólo en el dispositivo -----------------------
+#include "apps/AppRegistry.h"
+App* createStoreApp() { return nullptr; }
+namespace apps {
+static AppInfo kUser[] = {
+    {"culebrita", "Culebrita", "Culebrita", ui::Icon::Game, AppCategory::User, false, nullptr},
+    {"clima", "Clima", "Clima", ui::Icon::Weather, AppCategory::User, false, nullptr},
+};
+void scanUserApps() {}
+int userCount() { return 2; }
+const AppInfo& userAt(int i) { return kUser[i]; }
+const char* userPath(const AppInfo*) { return nullptr; }
 }

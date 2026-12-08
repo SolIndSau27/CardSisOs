@@ -22,6 +22,7 @@ App* createNetMonitorApp();
 App* createSerialMonitorApp();
 App* createModbusApp();
 App* createSensorsApp();
+App* createStoreApp();
 #include "Settings/SettingsApp.h"
 #include <string.h>
 
@@ -44,6 +45,8 @@ static const AppInfo kApps[] = {
     { "serialmon", "Monitor serial",          "Serial",    Icon::SerialMonitor,AppCategory::Industrial, true,  &createSerialMonitorApp },
     { "modbus",    "Modbus RTU/TCP",          "Modbus",    Icon::Modbus,       AppCategory::Industrial, false, &createModbusApp },
     { "sensors",   "Sensores Grove",          "Sensores",  Icon::Sensor,       AppCategory::Industrial, false, &createSensorsApp },
+    // Mis apps
+    { "store",     "Tienda de apps",          "Tienda",    Icon::Store,        AppCategory::User,       true,  &createStoreApp },
 };
 
 const char* categoryName(AppCategory c) {
@@ -53,18 +56,21 @@ const char* categoryName(AppCategory c) {
         case AppCategory::Network:    return "Redes";
         case AppCategory::Games:      return "Juegos y música";
         case AppCategory::Industrial: return "Industrial";
+        case AppCategory::User:       return "Mis apps";
     }
     return "";
 }
 
 namespace apps {
 
-int count() { return (int)(sizeof(kApps) / sizeof(kApps[0])); }
+static constexpr int BUILTIN = (int)(sizeof(kApps) / sizeof(kApps[0]));
 
-const AppInfo& at(int i) { return kApps[i]; }
+int count() { return BUILTIN + userCount(); }
+
+const AppInfo& at(int i) { return i < BUILTIN ? kApps[i] : userAt(i - BUILTIN); }
 
 const AppInfo* find(const char* id) {
-    for (const auto& a : kApps) if (strcmp(a.id, id) == 0) return &a;
+    for (int i = 0; i < count(); ++i) if (strcmp(at(i).id, id) == 0) return &at(i);
     return nullptr;
 }
 

@@ -87,6 +87,8 @@ jobs:
           B=.pio/build/cardputer
           mkdir -p out
           cp $B/firmware.bin out/firmware.bin
+          # Catálogo de la Tienda de apps (apps.json + apps Lua)
+          cp store/apps.json store/*.lua out/
           BA=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -1)
           python ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32s3 merge_bin \
             -o out/CardSisOs-$V-completo.bin --flash_mode keep --flash_freq keep --flash_size keep \
@@ -113,6 +115,7 @@ jobs:
           V=${{ steps.ver.outputs.version }}
           # Si falla, el mensaje de gh queda como anotación visible en el commit.
           if ! out=$(gh release create "v$V" out/firmware.bin out/manifest.json out/CardSisOs-$V-completo.bin \
+              out/apps.json out/*.lua \
               --repo "$RELEASES_REPO" --title "CardSisOs $V" \
               --notes "Actualización por WiFi: Configuración › Actualizaciones. Instalación desde cero: CardSisOs-$V-completo.bin en la dirección 0x0." \
               --latest 2>&1); then

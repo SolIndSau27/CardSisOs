@@ -20,4 +20,5 @@ public:
 private:
     char     _text[64] = "";
     uint32_t _until = 0;
+    uint32_t _shown = 0;
 };

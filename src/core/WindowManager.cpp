@@ -17,6 +17,7 @@
 #include "Theme.h"
 #include "apps/AppRegistry.h"
 #include "core/hal/Hal.h"
+#include "ui/Anim.h"
 #include "ui/Icons.h"
 #include "ui/Text.h"
 #include <Arduino.h>
@@ -34,6 +35,28 @@ static bool s_switching = false;
 static int  s_swList[MAX_WINDOWS];
 static int  s_swCount = 0;
 static int  s_swSel   = 0;
+
+// Animaciones: la ventana enfocada entra deslizándose; al cerrar o
+// minimizar, un "cascarón" de la ventana se encoge hacia su destino.
+enum class Fx : uint8_t { None, Open, Close, Minimize };
+static Fx       s_fx = Fx::None;
+static uint32_t s_fxStart = 0;
+static App*     s_fxApp = nullptr;            // ventana que entra (Open)
+static int      s_fxSlot = 0;                 // posición en la barra (Minimize)
+static constexpr uint32_t FX_OPEN_MS = 210, FX_CLOSE_MS = 170;
+
+static void startFx(Fx fx, App* app, int slot = 0) {
+    if (!anim::enabled()) { s_fx = Fx::None; return; }
+    s_fx = fx; s_fxStart = millis(); s_fxApp = app; s_fxSlot = slot;
+    anim::keepAlive(s_fxStart + (fx == Fx::Open ? FX_OPEN_MS : FX_CLOSE_MS) + 30);
+}
+
+static float fxProgress(uint32_t now) {
+    if (s_fx == Fx::None) return 1.f;
+    float t = anim::progress(s_fxStart, s_fx == Fx::Open ? FX_OPEN_MS : FX_CLOSE_MS, now);
+    if (t >= 1.f) s_fx = Fx::None;
+    return t;
+}
 
 int           count()        { return s_count; }
 const Window& at(int i)      { return s_win[i]; }
@@ -59,6 +82,7 @@ int focused() {
 
 void focus(int i) {
     if (i < 0 || i >= s_count) return;
+    if (s_win[i].minimized || focused() != i) startFx(Fx::Open, s_win[i].app);
     s_win[i].minimized = false;
     s_win[i].focusSeq  = ++s_seq;
     s_win[i].app->requestRedraw();
@@ -84,6 +108,7 @@ OpenResult open(const AppInfo& info) {
     w.minimized = false;
     w.focusSeq = ++s_seq;
     app->onOpen();
+    startFx(Fx::Open, app);
     s_dirty = true;
     return OpenResult::Opened;
 }
@@ -91,7 +116,9 @@ OpenResult open(const AppInfo& info) {
 void close(int i) {
     if (i < 0 || i >= s_count) return;
     if (s_switching) switchCancel();
+    if (i == focused()) startFx(Fx::Close, nullptr);
     App* app = s_win[i].app;
+    if (s_fxApp == app) s_fxApp = nullptr;
     app->onClose();
     delete app;
     for (int k = i; k < s_count - 1; ++k) s_win[k] = s_win[k + 1];
@@ -104,11 +131,13 @@ void closeFocused()    { close(focused()); }
 void minimizeFocused() {
     int f = focused();
     if (f < 0) return;
+    startFx(Fx::Minimize, nullptr, f);
     s_win[f].minimized = true;
     s_dirty = true;
 }
 
 void showDesktop() {
+    if (focused() >= 0) startFx(Fx::Minimize, nullptr, focused());
     for (int i = 0; i < s_count; ++i) s_win[i].minimized = true;
     s_dirty = true;
 }
@@ -175,8 +204,23 @@ static void drawTitleButton(LovyanGFX& g, int x, int y, int s, int kind) {
     }
 }
 
-static void drawTitleBar(LovyanGFX& g, const Window& w) {
+static void drawTitleBar(LovyanGFX& g, const Window& w, int oy = 0) {
     const int W = theme::SCREEN_W;
+    if (theme::modern()) {
+        // Plano, del mismo color que la ventana, con una línea fina abajo.
+        g.fillRect(0, oy, W, TITLE_H, theme::MD_BASE);
+        g.drawFastHLine(0, oy + TITLE_H - 1, W, theme::MD_LAYER);
+        ui::drawIcon(g, w.info->icon, 3, oy, 12);
+        g.setTextDatum(lgfx::textdatum_t::middle_left);
+        g.setTextColor(theme::GRAY_LIGHT);
+        ui::drawTextFit(g, w.info->title, 19, oy + TITLE_H / 2, W - 19 - 34);
+        const uint16_t ink = theme::MD_TEXT_DIM;
+        int my = oy + TITLE_H / 2;
+        g.drawFastHLine(W - 30, my, 7, ink);                               // minimizar
+        g.drawLine(W - 12, my - 3, W - 7, my + 2, ink);                    // cerrar
+        g.drawLine(W - 7, my - 3, W - 12, my + 2, ink);
+        return;
+    }
     switch (theme::style()) {
     case theme::Style::Naranja:
         for (int y = 0; y < TITLE_H; ++y)
@@ -204,23 +248,64 @@ static void drawTitleBar(LovyanGFX& g, const Window& w) {
     drawTitleButton(g, W - (bs + 3) - 1, by, bs, 1);
 }
 
+bool needsBackdrop() { fxProgress(millis()); return s_fx == Fx::Open || s_fx == Fx::Close || s_fx == Fx::Minimize; }
+
 bool draw(LovyanGFX& g) {
     int f = focused();
     if (f < 0) return false;
     Window& w = s_win[f];
 
-    drawTitleBar(g, w);
+    // Entrada: la ventana sube desde abajo con desaceleración.
+    int oy = 0;
+    if (s_fx == Fx::Open && s_fxApp == w.app && theme::modern()) {
+        float t = fxProgress(millis());
+        oy = anim::lerp(28, 0, anim::easeOut(t));
+        if (oy) w.app->requestRedraw();
+    }
+
+    drawTitleBar(g, w, oy);
 
     Rect a = clientArea();
-    g.fillRect(a.x, a.y, a.w, a.h, theme::windowBg());
-    g.setClipRect(a.x, a.y, a.w, a.h);
+    a.y += oy;
+    int visH = theme::DESKTOP_H - a.y;
+    if (visH > a.h) visH = a.h;
+    g.fillRect(a.x, a.y, a.w, visH, theme::windowBg());
+    g.setClipRect(a.x, a.y, a.w, visH);
     g.setTextDatum(lgfx::textdatum_t::top_left);
     g.setTextColor(theme::windowFg());
     g.setTextSize(1);
     w.app->onDraw(g, a);
     g.clearClipRect();
     g.setTextSize(1);
+    if (oy && theme::modern()) {                 // esquinas redondeadas mientras se mueve
+        g.drawRoundRect(0, oy, theme::SCREEN_W, theme::DESKTOP_H - oy + 8, 7, theme::MD_STROKE);
+    }
     return true;
+}
+
+// Cascarón de la ventana que se cierra (se encoge al centro) o se minimiza
+// (se encoge hacia la barra de tareas).
+void drawEffects(LovyanGFX& g) {
+    if (s_fx != Fx::Close && s_fx != Fx::Minimize) return;
+    float t = fxProgress(millis());
+    if (s_fx == Fx::None) return;
+    float e = anim::easeIn(t);
+    const int W = theme::SCREEN_W, H = theme::DESKTOP_H;
+    int tx, ty, tw, th;
+    if (s_fx == Fx::Close) { tw = W * 3 / 5; th = H * 3 / 5; tx = (W - tw) / 2; ty = (H - th) / 2 + 10; }
+    else { tw = 14; th = 6; tx = W / 2 - 7 + (s_fxSlot - 1) * 8; ty = H - 4; }
+    int x = anim::lerp(0, tx, e), y = anim::lerp(0, ty, e);
+    int w = anim::lerp(W, tw, e), h = anim::lerp(H, th, e);
+    // Se desvanece hacia el fondo conforme avanza.
+    uint16_t body = theme::mix(theme::windowBg(), theme::CHARCOAL_DARK, (uint8_t)(t * 200));
+    uint16_t bar  = theme::modern() ? theme::mix(theme::MD_BASE, theme::CHARCOAL_DARK, (uint8_t)(t * 200))
+                                    : theme::mix(theme::CHARCOAL_LIGHT, theme::CHARCOAL_DARK, (uint8_t)(t * 200));
+    int r = w > 20 && h > 20 ? 6 : 2;
+    g.fillRoundRect(x, y, w, h, r, body);
+    int bh = h * TITLE_H / H; if (bh < 1) bh = 1;
+    g.fillRoundRect(x, y, w, bh + r, r, bar);
+    g.fillRect(x, y + bh, w, r, body);
+    g.drawRoundRect(x, y, w, h, r, theme::mix(theme::ORANGE, theme::CHARCOAL_DARK, (uint8_t)(t * 255)));
 }
 
 // --- Alt + Tab -------------------------------------------------------------------

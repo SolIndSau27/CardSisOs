@@ -13,6 +13,7 @@
 #include "core/Theme.h"
 #include "core/hal/Hal.h"
 #include "core/net/Net.h"
+#include <Arduino.h>
 #include <M5GFX.h>
 #include <stdio.h>
 #include <string.h>
@@ -68,7 +69,61 @@ static void bevel(LovyanGFX& g, int x, int y, int w, int h, bool pressed) {
     g.drawFastHLine(x, y + h - 1, w, lo);  g.drawFastVLine(x + w - 1, y, h, lo);
 }
 
+void Taskbar::drawWifi(LovyanGFX& g, int wx, int wy) {
+    if (net::state() == net::State::Off) return;
+    const bool classic = theme::style() == theme::Style::Clasico;
+    bool ok = net::connected();
+    int bars = ok ? (net::rssi() > -60 ? 3 : net::rssi() > -75 ? 2 : 1) : 0;
+    uint16_t on = classic ? theme::BLACK : theme::WHITE, off = classic ? theme::GRAY : theme::GRAY_DARK;
+    g.fillCircle(wx + 5, wy - 1, 1, ok ? on : off);
+    for (int r = 1; r <= 3; ++r) g.drawArc(wx + 5, wy, r * 3 + 1, r * 3, 225, 315, r <= bars ? on : off);
+    if (net::state() == net::State::Failed) g.drawLine(wx + 1, wy - 9, wx + 9, wy - 1, theme::ERR_RED);
+}
+
+// Estilo Moderno (tipo Windows 11): Inicio y apps abiertas como íconos
+// centrados, con un indicador debajo; reloj, batería y WiFi a la derecha.
+void Taskbar::drawModern(LovyanGFX& g, bool startOpen, const TaskbarItem* items, int count) {
+    const uint32_t now = millis();
+    g.fillRect(0, Y0, theme::SCREEN_W, theme::TASKBAR_H, theme::MD_BAR);
+    g.drawFastHLine(0, Y0, theme::SCREEN_W, theme::MD_STROKE);
+
+    // Bandeja (derecha): WiFi · batería · hora
+    sysclock::formatHHMM(_lastClock, sizeof(_lastClock));
+    g.setTextDatum(lgfx::textdatum_t::middle_right);
+    g.setTextColor(theme::WHITE);
+    ui::drawText(g, _lastClock, theme::SCREEN_W - 4, Y0 + theme::TASKBAR_H / 2 + 1);
+    const int battRight = theme::SCREEN_W - 4 - ui::textWidth(_lastClock) - 6;
+    drawBattery(g, battRight, Y0 + 1);
+    const int trayLeft = battRight - 40 - WIFI_W;
+    drawWifi(g, trayLeft + 2, Y0 + 12);
+
+    // Grupo centrado
+    if (count > MAX_ITEMS - 1) count = MAX_ITEMS - 1;
+    const int CELL = 17;
+    const int total = (count + 1) * CELL;
+    int gx = (theme::SCREEN_W - total) / 2;
+    if (gx + total > trayLeft - 2) gx = trayLeft - 2 - total;
+    if (gx < 2) gx = 2;
+    gx = _groupX.step(gx, now);
+
+    for (int i = 0; i <= count; ++i) {
+        const int cx = gx + i * CELL;
+        const bool isStart = i == 0;
+        const bool act = isStart ? startOpen : items[i - 1].active;
+        if (act) g.fillRoundRect(cx, Y0 + 1, CELL - 1, theme::TASKBAR_H - 1, 3, theme::MD_LAYER_HI);
+        if (isStart) ui::drawLogoMini(g, cx + 2, Y0 + 1);
+        else         ui::drawIcon(g, items[i - 1].icon, cx + 2, Y0 + 1, 12);
+        if (!isStart) {
+            // Indicador: barra naranja ancha en la app activa, punto gris en las demás.
+            int w = _pill[i].step(act ? 7 : 2, now);
+            g.fillRoundRect(cx + (CELL - 1 - w) / 2, Y0 + theme::TASKBAR_H - 2, w, 2, 1,
+                            act ? theme::ORANGE : theme::GRAY);
+        }
+    }
+}
+
 void Taskbar::draw(LovyanGFX& g, bool startOpen, const TaskbarItem* items, int count) {
+    if (theme::modern()) { drawModern(g, startOpen, items, count); return; }
     const bool classic = theme::style() == theme::Style::Clasico;
     const bool orange  = theme::style() == theme::Style::Naranja;
     const uint16_t barBg = classic ? theme::rgb(0xD4, 0xD0, 0xC8) : theme::TASKBAR_BG;
@@ -104,17 +159,7 @@ void Taskbar::draw(LovyanGFX& g, bool startOpen, const TaskbarItem* items, int c
     // Apps abiertas
     int x0 = START_W + 2;
     // WiFi: tres arcos; gris mientras conecta, nada si está apagado.
-    if (net::state() != net::State::Off) {
-        int wx = theme::SCREEN_W - CLOCK_W - BATT_W - WIFI_W - 2, wy = Y0 + 12;
-        bool ok = net::connected();
-        int bars = ok ? (net::rssi() > -60 ? 3 : net::rssi() > -75 ? 2 : 1) : 0;
-        uint16_t on = classic ? theme::BLACK : theme::WHITE, off = classic ? theme::GRAY : theme::GRAY_DARK;
-        g.fillCircle(wx + 5, wy - 1, 1, ok ? on : off);
-        for (int r = 1; r <= 3; ++r) {
-            g.drawArc(wx + 5, wy, r * 3 + 1, r * 3, 225, 315, r <= bars ? on : off);
-        }
-        if (net::state() == net::State::Failed) g.drawLine(wx + 1, wy - 9, wx + 9, wy - 1, theme::ERR_RED);
-    }
+    drawWifi(g, theme::SCREEN_W - CLOCK_W - BATT_W - WIFI_W - 2, Y0 + 12);
 
     int x1 = theme::SCREEN_W - CLOCK_W - BATT_W - WIFI_W - 6;
     if (count > 0 && x1 > x0) {

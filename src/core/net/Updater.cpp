@@ -91,11 +91,21 @@ static void beginHttps(HTTPClient& http, WiFiClientSecure& client, const char* u
 static void checkTask(void*) {
     WiFiClientSecure client;
     HTTPClient http;
-    beginHttps(http, client, MANIFEST_URL);
-    int code = http.GET();
+    // Hasta 3 intentos: con hotspots de teléfono la primera conexión a veces falla.
+    int code = -1;
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        if (attempt) { http.end(); client.stop(); delay(1500); }
+        beginHttps(http, client, MANIFEST_URL);
+        code = http.GET();
+        if (code == HTTP_CODE_OK || code > 0) break;
+    }
     if (code != HTTP_CODE_OK) {
-        char msg[48];
-        snprintf(msg, sizeof(msg), code < 0 ? "Sin conexión al servidor (%d)" : "Servidor respondió %d", code);
+        char msg[64];
+        if (code < 0)
+            snprintf(msg, sizeof(msg), "Sin conexión al servidor (%d · %uK)", code,
+                     (unsigned)(ESP.getFreeHeap() / 1024));
+        else
+            snprintf(msg, sizeof(msg), "Servidor respondió %d", code);
         fail(msg);
     } else {
         String js = http.getString();

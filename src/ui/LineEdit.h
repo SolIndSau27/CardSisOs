@@ -26,7 +26,7 @@ public:
     // Dibuja el texto con cursor en (x, y = centro vertical) recortado a w px.
     void   draw(LovyanGFX& g, int x, int y, int w, uint16_t fg, uint16_t cursorColor, bool showCursor = true) const;
 
-    static constexpr size_t CAP = 96;
+    static constexpr size_t CAP = 160;
 
 private:
     char   _buf[CAP] = "";

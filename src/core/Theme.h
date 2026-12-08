@@ -54,11 +54,24 @@ enum class Style : uint8_t {
     Carbon,    // barras carbón con acento naranja (sobrio, por omisión)
     Naranja,   // barras de título naranja de marca, esquinas redondeadas
     Clasico,   // inspirado en el Windows clásico: biseles y ventanas claras
+    Moderno,   // tipo Windows 11: plano, esquinas redondeadas, barra centrada
 };
+constexpr int STYLE_COUNT = 4;
 // Función con estático local (compatible con C++11 del toolchain ESP32).
-inline Style& style() { static Style s = Style::Carbon; return s; }
+inline Style& style() { static Style s = Style::Moderno; return s; }
+inline bool modern() { return style() == Style::Moderno; }
 
-inline uint16_t windowBg() { return style() == Style::Clasico ? rgb(0xD4, 0xD0, 0xC8) : rgb(0x22, 0x22, 0x22); }
+// --- Paleta del estilo Moderno (modo oscuro con acento naranja) ---------------
+constexpr uint16_t MD_BASE     = rgb(0x20, 0x20, 0x22);   // fondo de ventana ("Mica")
+constexpr uint16_t MD_LAYER    = rgb(0x2B, 0x2B, 0x2E);   // tarjetas / paneles
+constexpr uint16_t MD_LAYER_HI = rgb(0x37, 0x37, 0x3B);   // elemento resaltado
+constexpr uint16_t MD_STROKE   = rgb(0x3E, 0x3E, 0x42);   // bordes finos
+constexpr uint16_t MD_BAR      = rgb(0x1A, 0x1A, 0x1C);   // barra de tareas
+constexpr uint16_t MD_TEXT_DIM = rgb(0xA0, 0xA0, 0xA6);
+
+inline uint16_t windowBg() {
+    return style() == Style::Clasico ? rgb(0xD4, 0xD0, 0xC8) : style() == Style::Moderno ? MD_BASE : rgb(0x22, 0x22, 0x22);
+}
 inline uint16_t windowFg() { return style() == Style::Clasico ? BLACK : WHITE; }
 inline uint16_t windowFgDim() { return style() == Style::Clasico ? GRAY_DARK : GRAY; }
 constexpr uint16_t WINDOW_BG = rgb(0x22, 0x22, 0x22);   // compatibilidad

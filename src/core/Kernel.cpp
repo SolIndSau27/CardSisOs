@@ -24,6 +24,7 @@
 #include "ui/Taskbar.h"
 #include "ui/Text.h"
 #include "ui/Toast.h"
+#include "ui/Anim.h"
 #include "ui/Wallpaper.h"
 #include <ctype.h>
 
@@ -44,6 +45,7 @@ static uint32_t  s_lastStatusCheck = 0;
 static uint32_t  s_frames = 0, s_fps = 0, s_fpsWindow = 0;
 
 static constexpr uint32_t FRAME_MS = 33;      // ~30 fps máximo
+static constexpr uint32_t ANIM_FRAME_MS = 20; // durante animaciones
 static constexpr uint32_t TICK_MS  = 50;      // onTick de las apps: 20 veces/seg.
 
 M5Canvas& canvas() { return *s_canvas; }
@@ -81,11 +83,18 @@ static void render() {
     uint32_t now = millis();
 
     // Inicio: sólo el fondo de pantalla; las apps se abren desde el menú.
-    if (!wm::draw(c)) ui::drawWallpaper(c, theme::SCREEN_W, theme::DESKTOP_H);
+    // Durante una animación de ventana el escritorio se ve detrás.
+    if (wm::needsBackdrop()) {
+        ui::drawWallpaper(c, theme::SCREEN_W, theme::DESKTOP_H);
+        wm::draw(c);
+    } else if (!wm::draw(c)) {
+        ui::drawWallpaper(c, theme::SCREEN_W, theme::DESKTOP_H);
+    }
+    wm::drawEffects(c);
 
     TaskbarItem items[wm::MAX_WINDOWS];
     int n = wm::count(), f = wm::focused();
-    for (int i = 0; i < n; ++i) items[i] = TaskbarItem{wm::at(i).info->label, i == f};
+    for (int i = 0; i < n; ++i) items[i] = TaskbarItem{wm::at(i).info->label, i == f, wm::at(i).info->icon};
     s_taskbar.draw(c, s_start.isOpen(), items, n);
 
     s_start.draw(c);
@@ -193,7 +202,7 @@ void begin() {
     const auto& cfg = settings::get();
     hal::setBrightness(cfg.brightness);
     hal::setVolume(cfg.volume);
-    theme::style() = (theme::Style)(cfg.uiStyle <= 2 ? cfg.uiStyle : 0);
+    theme::style() = (theme::Style)(cfg.uiStyle < theme::STYLE_COUNT ? cfg.uiStyle : (uint8_t)theme::Style::Moderno);
     delay(120);
 
     char msg[48];
@@ -210,6 +219,22 @@ void begin() {
     splash::progress(*s_canvas, 80, "Montando microSD…");
     bool sd = hal::sdMount();
     splash::progress(*s_canvas, 95, sd ? "microSD lista" : "Sin microSD");
+    bool restored = false;
+    if (sd) {
+        // Memoria de configuración vacía (p. ej. tras grabar el .bin completo
+        // por USB): se restaura la copia de la microSD.
+        if (settings::wasEmpty() && settings::restoreFromSd()) {
+            restored = true;
+            const auto& r = settings::get();
+            hal::setBrightness(r.brightness);
+            hal::setVolume(r.volume);
+            theme::style() = (theme::Style)(r.uiStyle < theme::STYLE_COUNT ? r.uiStyle : (uint8_t)theme::Style::Moderno);
+            if (r.wifiSsid[0]) net::connect(r.wifiSsid, r.wifiPass);
+        } else {
+            settings::backupToSd();         // mantener la copia al día
+        }
+        apps::scanUserApps();               // apps Lua instaladas en /apps
+    }
     delay(200);
 
     splash::progress(*s_canvas, 100, "Listo");
@@ -220,6 +245,7 @@ void begin() {
     updater::confirmBootOk();
 
     if (!sd) notify("Inserta una microSD para usar archivos");
+    else if (restored) notify("Configuración restaurada desde la microSD");
 
     Serial.printf("[%s %s] pantalla %dx%d\n", CARDSISOS_NAME, CARDSISOS_VERSION, (int)M5.Display.width(), (int)M5.Display.height());
     Serial.printf("[%s %s] %s, heap libre %u B\n", CARDSISOS_NAME, CARDSISOS_VERSION,
@@ -264,7 +290,8 @@ void loop() {
         if (s_taskbar.needsRefresh()) s_dirty = true;
     }
 
-    if (s_dirty) {
+    const bool animating = anim::active(start);
+    if (s_dirty || animating) {
         s_dirty = false;
         render();
     }
@@ -280,8 +307,10 @@ void loop() {
         s_fpsWindow = start;
     }
 
+    // Durante animaciones se apunta a ~50 cuadros por segundo.
     uint32_t elapsed = millis() - start;
-    if (elapsed < FRAME_MS) delay(FRAME_MS - elapsed);
+    uint32_t frame = animating ? ANIM_FRAME_MS : FRAME_MS;
+    if (elapsed < frame) delay(frame - elapsed);
 }
 
 }  // namespace kernel

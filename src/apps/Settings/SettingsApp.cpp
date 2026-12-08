@@ -25,10 +25,12 @@ static bool s_openUpdates = false;
 
 void SettingsApp::openUpdatesNext() { s_openUpdates = true; }
 
-enum MainItem { M_WIFI, M_UPDATE, M_STYLE, M_BRIGHT, M_VOLUME, M_CLICK, M_DIAG, M_COUNT };
+enum MainItem { M_WIFI, M_UPDATE, M_STYLE, M_ANIM, M_BRIGHT, M_VOLUME, M_CLICK, M_DIAG, M_COUNT };
+static constexpr int MAIN_VISIBLE = 7;
+static int s_mainScroll = 0;
 
 static const char* styleName(uint8_t s) {
-    switch (s) { case 1: return "Naranja"; case 2: return "Clásico"; default: return "Carbón"; }
+    switch (s) { case 0: return "Carbón"; case 1: return "Naranja"; case 2: return "Clásico"; default: return "Moderno"; }
 }
 
 void SettingsApp::onOpen() {
@@ -74,7 +76,7 @@ void SettingsApp::keyMain(const KeyEvent& e) {
             }
             return;
         case M_STYLE:
-            cfg.uiStyle = (uint8_t)((cfg.uiStyle + 3 + dir) % 3);
+            cfg.uiStyle = (uint8_t)((cfg.uiStyle + theme::STYLE_COUNT + dir) % theme::STYLE_COUNT);
             theme::style() = (theme::Style)cfg.uiStyle;
             break;
         case M_BRIGHT: {
@@ -94,6 +96,9 @@ void SettingsApp::keyMain(const KeyEvent& e) {
         }
         case M_CLICK:
             cfg.keyClick = !cfg.keyClick;
+            break;
+        case M_ANIM:
+            cfg.animations = !cfg.animations;
             break;
         case M_DIAG:
             if (e.key == Key::Enter) _page = Page::Diag;
@@ -245,7 +250,10 @@ void SettingsApp::drawHeader(LovyanGFX& g, const Rect& a, const char* title, con
 }
 
 static void drawRow(LovyanGFX& g, const Rect& a, int y, bool sel, const char* label, const char* value) {
-    if (sel) {
+    if (sel && theme::modern()) {
+        g.fillRoundRect(a.x + 3, y, a.w - 8, ROW_H, 4, theme::MD_LAYER_HI);
+        g.fillRoundRect(a.x + 4, y + 3, 2, ROW_H - 6, 1, theme::ORANGE);
+    } else if (sel) {
         g.fillRect(a.x + 2, y, a.w - 4, ROW_H, theme::ORANGE_DARK);
         g.fillRect(a.x + 2, y, 2, ROW_H, theme::ORANGE);
     }
@@ -278,7 +286,15 @@ void SettingsApp::drawMain(LovyanGFX& g, const Rect& a) {
     drawHeader(g, a, "Configuración", "Enter / \x1b \x1a");   // ← → en CP437
     char v[40];
     int y = a.y + HEAD_H + 3;
-    for (int i = 0; i < M_COUNT; ++i, y += ROW_H + 1) {
+    if (_sel < s_mainScroll) s_mainScroll = _sel;
+    if (_sel >= s_mainScroll + MAIN_VISIBLE) s_mainScroll = _sel - MAIN_VISIBLE + 1;
+    if (M_COUNT > MAIN_VISIBLE) {                 // barra de desplazamiento
+        int trackH = MAIN_VISIBLE * (ROW_H + 1);
+        int th = trackH * MAIN_VISIBLE / M_COUNT;
+        int ty = y + (trackH - th) * s_mainScroll / (M_COUNT - MAIN_VISIBLE);
+        g.fillRect(a.x + a.w - 2, ty, 2, th, theme::ORANGE);
+    }
+    for (int i = s_mainScroll; i < M_COUNT && i < s_mainScroll + MAIN_VISIBLE; ++i, y += ROW_H + 1) {
         bool sel = i == _sel;
         switch (i) {
             case M_WIFI:
@@ -307,6 +323,7 @@ void SettingsApp::drawMain(LovyanGFX& g, const Rect& a) {
                 if (cfg.volume) drawLevel(g, a, y, sel, cfg.volume);
                 break;
             case M_CLICK:  drawRow(g, a, y, sel, "Sonido de teclas", cfg.keyClick ? "Sí" : "No"); break;
+            case M_ANIM:   drawRow(g, a, y, sel, "Animaciones", cfg.animations ? "Sí" : "No"); break;
             case M_DIAG:   drawRow(g, a, y, sel, "Diagnóstico WiFi", nullptr); break;
         }
     }

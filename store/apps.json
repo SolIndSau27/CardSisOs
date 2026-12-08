@@ -1,0 +1,8 @@
+[
+  {"id": "culebrita", "titulo": "Culebrita", "desc": "El clásico juego de la víbora", "archivo": "culebrita.lua", "icono": "juego"},
+  {"id": "2048", "titulo": "2048", "desc": "Junta fichas hasta llegar a 2048", "archivo": "dosmil.lua", "icono": "juego"},
+  {"id": "dados", "titulo": "Dados", "desc": "Lanza de 1 a 3 dados", "archivo": "dado.lua", "icono": "juego"},
+  {"id": "cronometro", "titulo": "Cronómetro", "desc": "Con vueltas, al centésimo", "archivo": "cronometro.lua", "icono": "reloj"},
+  {"id": "clima", "titulo": "Clima", "desc": "Clima actual de Chihuahua (Open-Meteo)", "archivo": "clima.lua", "icono": "clima"},
+  {"id": "hola", "titulo": "Hola mundo", "desc": "Plantilla para crear tus apps", "archivo": "hola.lua", "icono": "app"}
+]

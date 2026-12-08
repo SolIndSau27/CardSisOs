@@ -160,6 +160,55 @@ void accordion(Pen& p) {
     p.rect(1, 2, 22, 1, theme::GRAY_LIGHT);              // correa
 }
 
+// Tienda: bolsa naranja con asas y una flecha de descarga.
+void store(Pen& p) {
+    p.rrect(3, 7, 18, 15, 3, theme::ORANGE);
+    p.rect(3, 7, 18, 3, theme::ORANGE_DARK);
+    p.g.drawArc(p.X(12), p.Y(8), p.L(5), p.L(4), 180, 360, theme::GRAY_LIGHT);
+    p.rect(11, 11, 2, 6, theme::WHITE);
+    p.tri(8, 15, 16, 15, 12, 19.5f, theme::WHITE);
+}
+
+// Juego: control con cruceta y botones.
+void game(Pen& p) {
+    constexpr uint16_t BODY = theme::rgb(0x5B, 0x4F, 0xD6);
+    p.rrect(1, 7, 22, 12, 5, BODY);
+    p.circle(5, 17, 3.5f, BODY);
+    p.circle(19, 17, 3.5f, BODY);
+    p.rect(5, 12, 6, 2, theme::WHITE);
+    p.rect(7, 10, 2, 6, theme::WHITE);
+    p.circle(16, 11.5f, 1.3f, theme::ORANGE);
+    p.circle(19, 14, 1.3f, theme::rgb(0x5A, 0xE0, 0x6A));
+}
+
+// Script Lua: luna azul con su satélite.
+void script(Pen& p) {
+    constexpr uint16_t NAVY = theme::rgb(0x00, 0x00, 0x80);
+    p.circle(11, 13, 9, NAVY);
+    p.circle(14, 10, 3, theme::WHITE);
+    p.circle(20.5f, 3.5f, 2.5f, NAVY);
+}
+
+// Reloj / cronómetro.
+void clockIcon(Pen& p) {
+    p.circle(12, 13, 10, theme::GRAY_LIGHT);
+    p.circle(12, 13, 8.5f, theme::CHARCOAL_DARK);
+    p.rect(10, 1, 4, 2, theme::GRAY_LIGHT);
+    p.rect(11.5f, 6, 1.5f, 7.5f, theme::WHITE);
+    p.g.drawLine(p.X(12), p.Y(13), p.X(16), p.Y(16), theme::ORANGE);
+    p.circle(12, 13, 1.2f, theme::ORANGE);
+}
+
+// Clima: sol detrás de una nube.
+void weather(Pen& p) {
+    constexpr uint16_t SUN = theme::rgb(0xF5, 0xC2, 0x3B);
+    p.circle(15, 8, 6, SUN);
+    p.circle(8, 16, 5, theme::WHITE);
+    p.circle(14, 14, 6, theme::WHITE);
+    p.circle(19, 17, 4, theme::WHITE);
+    p.rect(5, 17, 16, 4, theme::WHITE);
+}
+
 }  // namespace
 
 void drawIcon(LovyanGFX& g, Icon icon, int x, int y, int size) {
@@ -179,6 +228,11 @@ void drawIcon(LovyanGFX& g, Icon icon, int x, int y, int size) {
         case Icon::Sensor:        sensor(p); break;
         case Icon::Accordion:     accordion(p); break;
         case Icon::Network:       network(p); break;
+        case Icon::Store:         store(p); break;
+        case Icon::Game:          game(p); break;
+        case Icon::Script:        script(p); break;
+        case Icon::Clock:         clockIcon(p); break;
+        case Icon::Weather:       weather(p); break;
         default:                  generic(p); break;
     }
 }
