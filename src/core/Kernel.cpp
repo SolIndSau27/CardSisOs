@@ -160,6 +160,7 @@ void begin() {
     // El WiFi se enciende antes de reservar el buffer de video (64 KB) para
     // que tenga memoria interna contigua suficiente.
     settings::load();
+    hal::setVolume(settings::get().volume);   // la melodía de arranque respeta el volumen
     Serial.printf("[boot] heap antes del WiFi: %u B\n", (unsigned)hal::freeHeap());
     net::begin();
     Serial.printf("[boot] heap después del WiFi: %u B\n", (unsigned)hal::freeHeap());
@@ -207,7 +208,6 @@ void begin() {
     // actualización, se confirma y se cancela el regreso a la anterior.
     updater::confirmBootOk();
 
-    hal::beep(1800, 40);
     if (!sd) notify("Inserta una microSD para usar archivos");
 
     Serial.printf("[%s %s] pantalla %dx%d\n", CARDSISOS_NAME, CARDSISOS_VERSION, (int)M5.Display.width(), (int)M5.Display.height());

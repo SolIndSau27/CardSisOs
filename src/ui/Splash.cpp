@@ -9,6 +9,9 @@
  *   150  – 850 ms  se traza la "s" blanca
  *   750  – 1250 ms "CardSisOs" aparece (fundido + desplazamiento)
  *   1050 – 1550 ms "by Soluciones Saucedo" aparece en naranja
+ *
+ * Melodía de arranque: arpegio de Do mayor que acompaña cada momento de la
+ * animación y resuelve en un Do agudo al aparecer la marca.
  */
 #include "Splash.h"
 #include "Logo.h"
@@ -64,10 +67,26 @@ void drawFrame(LovyanGFX& c, uint32_t t) {
     ui::setupText(c);
 }
 
+struct Note { uint16_t at, freq, ms; };
+static const Note kJingle[] = {
+    {   0,  392, 110 },   // Sol4  — aparece el cuadro naranja
+    { 140,  523, 110 },   // Do5   — empieza la "s"
+    { 280,  659, 110 },   // Mi5
+    { 420,  784, 160 },   // Sol5
+    { 750, 1047, 260 },   // Do6   — aparece "CardSisOs"
+    {1050,  784, 120 },   // Sol5  — aparece la marca
+    {1190, 1047, 420 },   // Do6   — cierre
+};
+
 void play(M5Canvas& c) {
     uint32_t start = millis();
+    size_t note = 0;
     for (;;) {
         uint32_t t = millis() - start;
+        while (note < sizeof(kJingle) / sizeof(kJingle[0]) && t >= kJingle[note].at) {
+            hal::beep(kJingle[note].freq, kJingle[note].ms);
+            ++note;
+        }
         if (t > DURATION_MS) t = DURATION_MS;
         drawFrame(c, t);
         c.pushSprite(0, 0);
