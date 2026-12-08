@@ -39,7 +39,6 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 | Menú Inicio | `Opt` (tocar y soltar) · `Fn` + `Espacio` · botón lateral `G0` |
 | Esc | `Fn` + `` ` `` |
 | Suprimir | `Fn` + `Backspace` |
-| Girar pantalla | `Fn` + `R` (se guarda) |
 | Cambiar ventana | `Alt` + `Tab` (soltar `Alt` para confirmar) |
 | Cerrar ventana | `Ctrl` + `W` |
 | Minimizar | `Ctrl` + `M` |

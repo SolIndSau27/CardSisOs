@@ -131,21 +131,7 @@ static void handleKey(const KeyEvent& e) {
     }
     if (s_start.isOpen()) { handleStartAction(s_start.onKey(e)); return; }
 
-    // 3. Fn + R gira la pantalla (horizontal, de cabeza, vertical…) y lo guarda.
-    if (e.has(mods::Fn) && e.key == Key::Char && (e.ch == 'r' || e.ch == 'R')) {
-        static const uint8_t order[] = {1, 3, 0, 2};
-        uint8_t cur = hal::rotation(), next = 1;
-        for (int i = 0; i < 4; ++i) if (order[i] == cur) next = order[(i + 1) % 4];
-        hal::setRotation(next);
-        settings::get().rotation = next;
-        settings::save();
-        char msg[32];
-        snprintf(msg, sizeof(msg), "Pantalla girada (%u)", (unsigned)next);
-        notify(msg);
-        return;
-    }
-
-    // 4. Atajos globales de ventanas.
+    // 3. Atajos globales de ventanas.
     if (e.has(mods::Ctrl) && e.key == Key::Char) {
         switch (e.ch) {
             case 'w': case 'W': wm::closeFocused();    return;
@@ -155,7 +141,7 @@ static void handleKey(const KeyEvent& e) {
         }
     }
 
-    // 5. Ventana enfocada o, si no hay, el escritorio.
+    // 4. Ventana enfocada o, si no hay, el escritorio.
     if (wm::onKey(e)) return;
     bool handled = false;
     const AppInfo* open = s_desktop.onKey(e, handled);
@@ -165,8 +151,6 @@ static void handleKey(const KeyEvent& e) {
 
 void begin() {
     hal::begin();
-    settings::load();                       // antes del splash: orientación de pantalla
-    hal::setRotation(settings::get().rotation);
 
     s_canvas = new M5Canvas(&M5.Display);
     s_canvas->setColorDepth(16);
@@ -181,6 +165,7 @@ void begin() {
     splash::play(*s_canvas);
 
     splash::progress(*s_canvas, 15, "Cargando configuración…");
+    settings::load();
     const auto& cfg = settings::get();
     hal::setBrightness(cfg.brightness);
     hal::setVolume(cfg.volume);
