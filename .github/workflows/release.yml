@@ -12,7 +12,8 @@
 # CardSisOs (Configuración › Actualizaciones).
 #
 # Requiere el secreto RELEASES_TOKEN: token de GitHub con permiso
-# "Contents: Read and write" sobre cardsisos-releases.
+# "Contents: Read and write" sobre cardsisos-releases (Settings › Secrets and
+# variables › Actions del repositorio CardSisOs).
 
 name: Publicar versión
 
