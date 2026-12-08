@@ -11,6 +11,9 @@
 #include <esp_heap_caps.h>
 #include <esp_wifi.h>
 #include <lwip/dns.h>
+#include <lwip/netif.h>
+#include <esp_netif.h>
+#include <esp_netif_net_stack.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -281,6 +284,11 @@ void update(uint32_t now) {
                 logLine("conectado (modo %d)", s_mode);
                 // DNS de respaldo por si el del módem/teléfono no responde.
                 { ip_addr_t d; IP_ADDR4(&d, 1, 1, 1, 1); dns_setserver(1, &d); }
+                // Paquetes más chicos (MTU 1280): los hotspots de teléfono suelen
+                // tirar los grandes y el saludo HTTPS se quedaba atorado.
+                if (esp_netif_t* en = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF")) {
+                    if (struct netif* ni = (struct netif*)esp_netif_get_netif_impl(en)) ni->mtu = 1280;
+                }
                 s_tries = 0;
                 if (settings::get().wifiMode != s_mode) { settings::get().wifiMode = (uint8_t)s_mode; settings::save(); }
                 WiFi.setAutoReconnect(true);
@@ -535,7 +543,9 @@ bool diagnose(const char* host, char* out, int n) {
         return false;
     }
     tcp.stop();
-    snprintf(out, n, "Falló el cifrado (memoria %uK)", (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
+    snprintf(out, n, "Falló el cifrado (memoria %uK, bloque %uK)",
+             (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+             (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024));
     logLine("TLS falló, %uK", (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
     return false;
 }
