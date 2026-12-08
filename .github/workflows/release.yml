@@ -2,9 +2,10 @@
 #
 # Publica una versión nueva para que los Cardputer se actualicen por WiFi.
 #
-# Cómo publicar:
-#   1. Sube CARDSISOS_VERSION en src/core/Version.h (p. ej. "0.3.0").
-#   2. git tag v0.3.0 && git push origin v0.3.0
+# Cómo publicar: sube CARDSISOS_VERSION en src/core/Version.h (p. ej. "0.4.1")
+# y haz push a la rama de desarrollo o a main. Si esa versión todavía no está
+# publicada, el flujo la compila y la publica sola. (También funciona con una
+# etiqueta vX.Y.Z o a mano desde la pestaña Actions.)
 #
 # El flujo compila, genera manifest.json y crea la publicación en el
 # repositorio público SolIndSau27/cardsisos-releases, de donde la descarga
@@ -17,6 +18,8 @@ name: Publicar versión
 
 on:
   push:
+    branches: ["main", "claude/gracious-bardeen-is3ohq"]
+    paths: ["src/core/Version.h", ".github/workflows/release.yml"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -42,21 +45,35 @@ jobs:
             echo "::error::La etiqueta ${GITHUB_REF_NAME} no coincide con Version.h ($V)"; exit 1
           fi
 
+      - name: ¿Ya está publicada?
+        id: exists
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          if gh release view "v${{ steps.ver.outputs.version }}" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            echo "La versión ${{ steps.ver.outputs.version }} ya está publicada; no hay nada que hacer."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/cache@v4
+        if: steps.exists.outputs.skip != 'true'
         with:
           path: ~/.platformio
           key: pio-${{ hashFiles('platformio.ini') }}
 
       - uses: actions/setup-python@v5
+        if: steps.exists.outputs.skip != 'true'
         with:
           python-version: "3.12"
 
       - name: Compilar
+        if: steps.exists.outputs.skip != 'true'
         run: |
           pip install -q platformio
           pio run -e cardputer
 
       - name: Preparar archivos
+        if: steps.exists.outputs.skip != 'true'
         id: files
         run: |
           V=${{ steps.ver.outputs.version }}
@@ -81,6 +98,7 @@ jobs:
           cat out/manifest.json
 
       - name: Publicar en cardsisos-releases
+        if: steps.exists.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |

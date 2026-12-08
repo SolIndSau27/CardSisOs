@@ -93,9 +93,8 @@ funcionando. Si la nueva no llega al escritorio, el equipo regresa solo a la ant
 
 ### Publicar una versión (desarrolladores)
 
-1. Sube `CARDSISOS_VERSION` en `src/core/Version.h`.
-2. Crea y sube la etiqueta: `git tag v0.3.1 && git push origin v0.3.1`.
-3. GitHub Actions compila y publica en
+1. Sube `CARDSISOS_VERSION` en `src/core/Version.h` y haz push (a la rama de desarrollo o a `main`).
+2. Si esa versión no está publicada todavía, GitHub Actions la compila y la publica sola en
    [cardsisos-releases](https://github.com/SolIndSau27/cardsisos-releases)
    (`firmware.bin`, `manifest.json` y la imagen completa para instalar por USB).
 
