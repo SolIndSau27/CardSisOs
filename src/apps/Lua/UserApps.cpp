@@ -77,7 +77,7 @@ namespace apps {
 
 void scanUserApps() {
     s_count = 0;
-    if (!hal::sdMounted()) return;
+    if (!hal::sdMount()) return;
     if (!SD.exists("/apps")) { SD.mkdir("/apps"); return; }
     File dir = SD.open("/apps");
     if (!dir) return;

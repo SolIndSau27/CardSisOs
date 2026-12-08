@@ -163,7 +163,7 @@ int d_save(lua_State* L) {
     size_t len;
     const char* s = luaL_checklstring(L, 1, &len);
     if (len > 16 * 1024) return luaL_error(L, "data.save: máximo 16 KB");
-    if (!hal::sdMounted()) { lua_pushboolean(L, 0); return 1; }
+    if (!hal::sdMount()) { lua_pushboolean(L, 0); return 1; }
     if (!SD.exists("/apps/datos")) SD.mkdir("/apps/datos");
     char p[64]; dataPath(p, sizeof(p));
     File f = SD.open(p, FILE_WRITE);
@@ -174,7 +174,7 @@ int d_save(lua_State* L) {
 }
 int d_load(lua_State* L) {
     char p[64]; dataPath(p, sizeof(p));
-    if (!hal::sdMounted() || !SD.exists(p)) { lua_pushnil(L); return 1; }
+    if (!hal::sdMount() || !SD.exists(p)) { lua_pushnil(L); return 1; }
     File f = SD.open(p);
     if (!f) { lua_pushnil(L); return 1; }
     size_t n = f.size();
@@ -243,7 +243,7 @@ bool LuaApp::call(const char* fn, int nargs, int nres, uint32_t ms) {
 }
 
 void LuaApp::onOpen() {
-    if (!hal::sdMounted()) { fail("No hay microSD"); return; }
+    if (!hal::sdMount()) { fail("No hay microSD"); return; }
     File f = SD.open(_path);
     if (!f) { fail("No se encontró la app en la microSD"); return; }
     size_t n = f.size();

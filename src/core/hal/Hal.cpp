@@ -116,7 +116,15 @@ bool sdMount() {
     if (s_sdMounted) return true;
     const BoardConfig& b = *s_board;
     s_sdSpi.begin(b.sdSck, b.sdMiso, b.sdMosi, b.sdCs);
-    s_sdMounted = SD.begin(b.sdCs, s_sdSpi, 25000000);
+    // Algunas tarjetas no responden a la primera o no aguantan 25 MHz:
+    // se reintenta más despacio.
+    const uint32_t freqs[] = {25000000, 10000000, 4000000};
+    for (uint32_t f : freqs) {
+        s_sdMounted = SD.begin(b.sdCs, s_sdSpi, f);
+        if (s_sdMounted) break;
+        SD.end();
+        delay(50);
+    }
     return s_sdMounted;
 }
 bool sdMounted() { return s_sdMounted; }

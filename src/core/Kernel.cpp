@@ -175,6 +175,28 @@ static void handleKey(const KeyEvent& e) {
     s_dirty = false;
 }
 
+// La microSD quedó lista (al arrancar o más tarde, cuando una app la montó):
+// restaurar/respaldar la configuración y leer las apps instaladas.
+static bool s_sdReady = false;
+static bool onSdReady() {
+    s_sdReady = true;
+    bool restored = false;
+    if (settings::wasEmpty() && settings::restoreFromSd()) {
+        // Memoria de configuración vacía (p. ej. tras grabar el .bin completo
+        // por USB): se restaura la copia de la microSD.
+        restored = true;
+        const auto& r = settings::get();
+        hal::setBrightness(r.brightness);
+        hal::setVolume(r.volume);
+        theme::style() = (theme::Style)(r.uiStyle < theme::STYLE_COUNT ? r.uiStyle : (uint8_t)theme::Style::Moderno);
+        if (r.wifiSsid[0]) net::connect(r.wifiSsid, r.wifiPass);
+    } else {
+        settings::backupToSd();             // mantener la copia al día
+    }
+    apps::scanUserApps();                   // apps Lua instaladas en /apps
+    return restored;
+}
+
 void begin() {
     hal::begin();
 
@@ -219,22 +241,7 @@ void begin() {
     splash::progress(*s_canvas, 80, "Montando microSD…");
     bool sd = hal::sdMount();
     splash::progress(*s_canvas, 95, sd ? "microSD lista" : "Sin microSD");
-    bool restored = false;
-    if (sd) {
-        // Memoria de configuración vacía (p. ej. tras grabar el .bin completo
-        // por USB): se restaura la copia de la microSD.
-        if (settings::wasEmpty() && settings::restoreFromSd()) {
-            restored = true;
-            const auto& r = settings::get();
-            hal::setBrightness(r.brightness);
-            hal::setVolume(r.volume);
-            theme::style() = (theme::Style)(r.uiStyle < theme::STYLE_COUNT ? r.uiStyle : (uint8_t)theme::Style::Moderno);
-            if (r.wifiSsid[0]) net::connect(r.wifiSsid, r.wifiPass);
-        } else {
-            settings::backupToSd();         // mantener la copia al día
-        }
-        apps::scanUserApps();               // apps Lua instaladas en /apps
-    }
+    bool restored = sd && onSdReady();
     delay(200);
 
     splash::progress(*s_canvas, 100, "Listo");
@@ -261,6 +268,12 @@ void loop() {
     while (hal::pollKey(e)) handleKey(e);
 
     if (s_toast.expired(start)) s_dirty = true;
+
+    // La microSD se montó después del arranque (Explorador, Tienda…).
+    if (!s_sdReady && hal::sdMounted()) {
+        if (onSdReady()) notify("Configuración restaurada desde la microSD");
+        s_dirty = true;
+    }
 
     // Red y actualizaciones
     net::update(start);

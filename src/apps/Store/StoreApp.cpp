@@ -156,7 +156,7 @@ void StoreApp::loadCatalog() {
 
 void StoreApp::install(const char* url, const char* id) {
     if (_job != Job::None) return;
-    if (!hal::sdMounted()) { setStatus("Inserta una microSD para instalar apps", true); return; }
+    if (!hal::sdMount()) { setStatus("Inserta una microSD para instalar apps", true); return; }
     if (!net::connected()) { setStatus("Conéctate a WiFi para descargar", true); return; }
     wm::freeMemory(this);
     if (!http::startAsync(url, MAX_APP)) { setStatus("Hay otra descarga en curso", true); return; }
