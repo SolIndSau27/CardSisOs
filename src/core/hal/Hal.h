@@ -1,5 +1,5 @@
 /*
- * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * CardSisOs — Shell estilo Windows para M5Stack Cardputer
  * © 2026 Soluciones Saucedo · solucionessaucedo.com
  *
  * core/hal/Hal.h — Capa de abstracción de hardware (HAL).

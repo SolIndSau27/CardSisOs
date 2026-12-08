@@ -1,5 +1,5 @@
 /*
- * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * CardSisOs — Shell estilo Windows para M5Stack Cardputer
  * © 2026 Soluciones Saucedo · solucionessaucedo.com
  *
  * core/hal/Input.h — Traductor teclado físico -> KeyEvent (uso interno HAL).

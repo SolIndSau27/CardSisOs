@@ -1,6 +1,6 @@
 <!-- © 2026 Soluciones Saucedo · solucionessaucedo.com -->
 
-# SaucedoOS
+# CardSisOs
 
 **Shell estilo Windows para M5Stack Cardputer**
 by **Soluciones Saucedo**: [solucionessaucedo.com](https://solucionessaucedo.com) · 614 712 8301 · ventas@solucionessaucedo.com
@@ -23,8 +23,9 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 ## Estado del proyecto
 
 - [x] **Fase 1**: estructura, HAL, splash animado, escritorio, barra de tareas
-- [ ] **Fase 2**: gestor de ventanas, menú Inicio, Alt+Tab
-- [ ] **Fase 3**: apps (Archivos, Notas, Configuración, Terminal, Calculadora, Tareas, Acerca de)
+- [x] **Fase 2**: gestor de ventanas, menú Inicio con búsqueda, Alt+Tab, 3 estilos de interfaz, app Acerca de, modo dev
+- [ ] **Fase 3**: apps (Archivos, Notas, Configuración + WiFi, Terminal, Calculadora, Tareas)
+- [ ] **Fase 4**: instalar apps desde un link (descarga por WiFi a la microSD)
 - [ ] Futuro: monitor serial, Modbus, sensores Grove
 
 ## Teclado
@@ -36,7 +37,10 @@ El modelo se detecta solo al arrancar. Todo lo que depende del modelo vive en
 | Menú Inicio | `Opt` (tocar y soltar) · `Fn` + `Espacio` · botón lateral `G0` |
 | Esc | `Fn` + `` ` `` |
 | Suprimir | `Fn` + `Backspace` |
-| Cambiar ventana | `Alt` + `Tab` (Fase 2) |
+| Cambiar ventana | `Alt` + `Tab` (soltar `Alt` para confirmar) |
+| Cerrar ventana | `Ctrl` + `W` |
+| Minimizar | `Ctrl` + `M` |
+| Mostrar escritorio | `Ctrl` + `D` |
 
 ## Cómo compilar y flashear (sin permisos de administrador)
 
@@ -58,6 +62,7 @@ Todo se instala a nivel de usuario.
 python -m pip install --user platformio
 pio run                 # compilar
 pio run -t upload       # flashear
+pio run -e cardputer-dev -t upload   # modo desarrollador (logs + FPS/memoria en pantalla)
 pio device monitor      # ver mensajes por USB (115200)
 ```
 

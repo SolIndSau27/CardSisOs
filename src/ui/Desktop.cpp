@@ -1,5 +1,5 @@
 /*
- * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * CardSisOs — Shell estilo Windows para M5Stack Cardputer
  * © 2026 Soluciones Saucedo · solucionessaucedo.com
  *
  * ui/Desktop.cpp
@@ -41,7 +41,7 @@ void Desktop::drawWallpaper(LovyanGFX& g) {
     // Marca de agua discreta en la esquina inferior derecha.
     g.setTextDatum(lgfx::textdatum_t::bottom_right);
     g.setTextColor(theme::rgb(0x4A, 0x4A, 0x4A));
-    ui::drawText(g, "SaucedoOS", theme::SCREEN_W - 3, theme::DESKTOP_H - 2);
+    ui::drawText(g, "CardSisOs", theme::SCREEN_W - 3, theme::DESKTOP_H - 2);
 }
 
 void Desktop::draw(LovyanGFX& g) {

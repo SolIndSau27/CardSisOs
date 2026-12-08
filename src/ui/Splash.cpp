@@ -1,5 +1,5 @@
 /*
- * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * CardSisOs — Shell estilo Windows para M5Stack Cardputer
  * © 2026 Soluciones Saucedo · solucionessaucedo.com
  *
  * ui/Splash.cpp
@@ -7,7 +7,7 @@
  * Línea de tiempo de la animación:
  *   0    – 350 ms  el cuadro naranja aparece creciendo
  *   150  – 850 ms  se traza la "s" blanca
- *   750  – 1250 ms "SaucedoOS" aparece (fundido + desplazamiento)
+ *   750  – 1250 ms "CardSisOs" aparece (fundido + desplazamiento)
  *   1050 – 1550 ms "by Soluciones Saucedo" aparece en naranja
  */
 #include "Splash.h"
@@ -51,7 +51,7 @@ void drawFrame(LovyanGFX& c, uint32_t t) {
         c.setFont(&fonts::FreeSansBold12pt7b);
         c.setTextDatum(lgfx::textdatum_t::middle_center);
         c.setTextColor(theme::mix(theme::CHARCOAL, theme::WHITE, (uint8_t)(tt * 255)));
-        c.drawString(SAUCEDOOS_NAME, theme::SCREEN_W / 2, TITLE_Y + (int)((1.f - tt) * 8));
+        c.drawString(CARDSISOS_NAME, theme::SCREEN_W / 2, TITLE_Y + (int)((1.f - tt) * 8));
     }
 
     float bt = easeOut(seg(t, 1050, 1550));

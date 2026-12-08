@@ -1,5 +1,5 @@
 /*
- * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * CardSisOs — Shell estilo Windows para M5Stack Cardputer
  * © 2026 Soluciones Saucedo · solucionessaucedo.com
  *
  * core/Theme.h — Paleta de colores y medidas de la interfaz.

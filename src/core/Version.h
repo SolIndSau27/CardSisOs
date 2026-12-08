@@ -1,14 +1,14 @@
 /*
- * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * CardSisOs — Shell estilo Windows para M5Stack Cardputer
  * © 2026 Soluciones Saucedo · solucionessaucedo.com
  *
  * core/Version.h — Versión e identidad de marca.
  */
 #pragma once
 
-#define SAUCEDOOS_NAME        "SaucedoOS"
-#define SAUCEDOOS_VERSION     "0.2.0"
-#define SAUCEDOOS_PHASE       "Fase 2"
+#define CARDSISOS_NAME        "CardSisOs"
+#define CARDSISOS_VERSION     "0.2.0"
+#define CARDSISOS_PHASE       "Fase 2"
 
 #define BRAND_COMPANY         "Soluciones Saucedo"
 #define BRAND_BYLINE          "by Soluciones Saucedo"

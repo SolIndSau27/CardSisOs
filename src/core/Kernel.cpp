@@ -1,5 +1,5 @@
 /*
- * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * CardSisOs — Shell estilo Windows para M5Stack Cardputer
  * © 2026 Soluciones Saucedo · solucionessaucedo.com
  *
  * core/Kernel.cpp
@@ -85,7 +85,7 @@ static void render() {
     s_start.draw(c);
     wm::drawSwitcher(c);
     s_toast.draw(c, now);
-#ifdef SAUCEDOOS_DEV
+#ifdef CARDSISOS_DEV
     // Modo desarrollador: FPS y memoria libre en la esquina superior derecha.
     char dbg[24];
     snprintf(dbg, sizeof(dbg), "%ufps %uK", (unsigned)s_fps, (unsigned)(hal::freeHeap() / 1024));
@@ -193,7 +193,7 @@ void begin() {
     hal::beep(1800, 40);
     if (!sd) notify("Inserta una microSD para usar archivos");
 
-    Serial.printf("[%s %s] %s, heap libre %u B\n", SAUCEDOOS_NAME, SAUCEDOOS_VERSION,
+    Serial.printf("[%s %s] %s, heap libre %u B\n", CARDSISOS_NAME, CARDSISOS_VERSION,
                   hal::board().name, (unsigned)hal::freeHeap());
     s_dirty = true;
 }
@@ -223,7 +223,7 @@ void loop() {
     }
 
     if (start - s_fpsWindow >= 1000) {
-#ifdef SAUCEDOOS_DEV
+#ifdef CARDSISOS_DEV
         s_dirty = true;   // refrescar el contador aunque no haya cambios
         Serial.printf("[dev] fps=%u heap=%u min=%u ventanas=%d\n", (unsigned)s_frames,
                       (unsigned)hal::freeHeap(), (unsigned)hal::minFreeHeap(), wm::count());

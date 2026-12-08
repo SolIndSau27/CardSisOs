@@ -1,5 +1,5 @@
 /*
- * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * CardSisOs — Shell estilo Windows para M5Stack Cardputer
  * © 2026 Soluciones Saucedo · solucionessaucedo.com
  *
  * core/Settings.cpp — Lectura/escritura de configuración con Preferences.
@@ -10,7 +10,7 @@
 namespace settings {
 
 static Values s_values;
-static const char* NS = "saucedoos";
+static const char* NS = "cardsisos";
 
 void load() {
     Preferences p;

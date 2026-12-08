@@ -1,5 +1,5 @@
 /*
- * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * CardSisOs — Shell estilo Windows para M5Stack Cardputer
  * © 2026 Soluciones Saucedo · solucionessaucedo.com
  *
  * apps/About/AboutApp.cpp
@@ -33,10 +33,10 @@ void AboutApp::onDraw(LovyanGFX& g, const Rect& a) {
     g.setTextDatum(lgfx::textdatum_t::top_left);
     g.setTextColor(fg);
     g.setTextSize(2);
-    ui::drawText(g, SAUCEDOOS_NAME, x, y);
+    ui::drawText(g, CARDSISOS_NAME, x, y);
     g.setTextSize(1);
     g.setTextColor(theme::ORANGE);
-    ui::drawText(g, "Versión " SAUCEDOOS_VERSION " · " SAUCEDOOS_PHASE, x, y + 19);
+    ui::drawText(g, "Versión " CARDSISOS_VERSION " · " CARDSISOS_PHASE, x, y + 19);
     g.setTextColor(dim);
     ui::drawText(g, BRAND_BYLINE, x, y + 30);
 

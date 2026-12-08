@@ -1,5 +1,5 @@
 /*
- * SaucedoOS — Shell estilo Windows para M5Stack Cardputer
+ * CardSisOs — Shell estilo Windows para M5Stack Cardputer
  * © 2026 Soluciones Saucedo · solucionessaucedo.com
  *
  * ui/StartMenu.cpp
@@ -149,7 +149,7 @@ void StartMenu::draw(LovyanGFX& g) {
         // Franja vertical con la marca, de abajo hacia arriba (Windows 95/98).
         for (int yy = 0; yy < MENU_H; ++yy)
             g.drawFastHLine(x + 2, y + 2 + yy, BANNER_W, theme::mix(theme::ORANGE_DARK, theme::ORANGE, (uint8_t)(yy * 255 / MENU_H)));
-        const char* brand = "SaucedoOS";
+        const char* brand = "CardSisOs";
         g.setTextDatum(lgfx::textdatum_t::top_left);
         g.setTextColor(theme::WHITE);
         int n = (int)strlen(brand);
@@ -179,7 +179,7 @@ void StartMenu::draw(LovyanGFX& g) {
             ui::drawTextFit(g, buf, x + 24, y + HEAD_H / 2 + 1, W - 32);
         } else {
             g.setTextColor(theme::WHITE);
-            ui::drawText(g, "SaucedoOS", x + 20, y + HEAD_H / 2 + 1);
+            ui::drawText(g, "CardSisOs", x + 20, y + HEAD_H / 2 + 1);
             g.setTextColor(orange ? theme::CHARCOAL_DARK : dim);
             ui::drawText(g, "escribe…", x + 82, y + HEAD_H / 2 + 1);
         }
