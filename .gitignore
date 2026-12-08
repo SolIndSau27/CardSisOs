@@ -4,5 +4,6 @@
 .vscode/launch.json
 .vscode/ipch
 *.bin
+!data/x509_crt_bundle.bin
 tools/preview/out/
 firmware/

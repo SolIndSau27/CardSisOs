@@ -19,7 +19,7 @@ name: Publicar versión
 on:
   push:
     branches: ["main", "claude/gracious-bardeen-is3ohq"]
-    paths: ["src/core/Version.h", ".github/workflows/release.yml"]
+    paths: ["src/core/Version.h", ".github/workflows/release.yml", "data/x509_crt_bundle.bin"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
