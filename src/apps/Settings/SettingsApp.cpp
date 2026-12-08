@@ -246,7 +246,7 @@ void SettingsApp::drawMain(LovyanGFX& g, const Rect& a) {
                 switch (net::state()) {
                     case net::State::Connected:  snprintf(v, sizeof(v), "%s", net::ssid()); break;
                     case net::State::Connecting: snprintf(v, sizeof(v), "Conectando…"); break;
-                    case net::State::Failed:     snprintf(v, sizeof(v), "Error: %s", net::ssid()); break;
+                    case net::State::Failed:     snprintf(v, sizeof(v), "%s", net::failReason()); break;
                     default:                     snprintf(v, sizeof(v), "Apagado"); break;
                 }
                 drawRow(g, a, y, sel, "WiFi", v);

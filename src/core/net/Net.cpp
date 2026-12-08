@@ -31,6 +31,13 @@ static bool     s_reconnectAfterScan = false;
 static uint32_t s_scanStart = 0;
 static char     s_diag[64] = "";          // diagnóstico del último fallo de escaneo
 static bool     s_radioOk = false;
+static volatile uint8_t s_lastReason = 0;   // motivo de la última desconexión (wifi_err_reason_t)
+
+static void onDisconnected(arduino_event_id_t, arduino_event_info_t info) {
+    uint8_t r = info.wifi_sta_disconnected.reason;
+    if (r != WIFI_REASON_ASSOC_LEAVE) s_lastReason = r;   // ASSOC_LEAVE = lo desconectamos nosotros
+    log_i("[wifi] desconectado, motivo %u", r);
+}
 
 static void setDiag(const char* what, esp_err_t err) {
     snprintf(s_diag, sizeof(s_diag), "%s: %s · %uK libres", what, esp_err_to_name(err),
@@ -56,6 +63,7 @@ static void startConnect() {
     const auto& cfg = settings::get();
     if (!cfg.wifiSsid[0]) { s_state = State::Off; return; }
     if (!ensureRadio()) { s_state = State::Failed; return; }
+    s_lastReason = 0;
     WiFi.setAutoReconnect(true);
     WiFi.begin(cfg.wifiSsid, cfg.wifiPass);
     s_state = State::Connecting;
@@ -64,6 +72,7 @@ static void startConnect() {
 
 void begin() {
     WiFi.persistent(false);              // la red se guarda en nuestra NVS, no en la del WiFi
+    WiFi.onEvent(onDisconnected, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
     s_radioOk = ensureRadio();           // encendido desde el arranque (ver Kernel::begin)
     log_i("[wifi] radio %s", s_radioOk ? "listo" : "FALLÓ");
     startConnect();
@@ -97,6 +106,11 @@ void update(uint32_t now) {
                 sysclock::startNtp(cfg.ntpServer, cfg.tzPosix);
             } else if (now - s_connectStart > CONNECT_TIMEOUT_MS) {
                 s_state = State::Failed;
+            } else if (s_lastReason == WIFI_REASON_AUTH_FAIL || s_lastReason == WIFI_REASON_AUTH_EXPIRE ||
+                       s_lastReason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT ||
+                       s_lastReason == WIFI_REASON_HANDSHAKE_TIMEOUT || s_lastReason == WIFI_REASON_NO_AP_FOUND) {
+                // Contraseña mala o red inexistente: avisar ya, sin esperar el tiempo límite.
+                if (now - s_connectStart > 4000) s_state = State::Failed;
             }
             break;
         case State::Connected:
@@ -187,6 +201,25 @@ void startScan() {
 }
 
 const char* scanDiag() { return s_diag; }
+
+const char* failReason() {
+    static char buf[32];
+    switch (s_lastReason) {
+        case 0:                                   return s_state == State::Failed ? "Sin respuesta del módem" : "";
+        case WIFI_REASON_AUTH_EXPIRE:
+        case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:
+        case WIFI_REASON_HANDSHAKE_TIMEOUT:
+        case WIFI_REASON_AUTH_FAIL:
+        case WIFI_REASON_802_1X_AUTH_FAILED:
+        case WIFI_REASON_MIC_FAILURE:             return "Contraseña incorrecta";
+        case WIFI_REASON_NO_AP_FOUND:             return "No se encuentra la red";
+        case WIFI_REASON_ASSOC_FAIL:
+        case WIFI_REASON_ASSOC_TOOMANY:           return "El módem rechazó la conexión";
+        case WIFI_REASON_BEACON_TIMEOUT:          return "Señal débil";
+        case WIFI_REASON_CONNECTION_FAIL:         return "No se pudo conectar";
+        default: snprintf(buf, sizeof(buf), "Error del WiFi %u", (unsigned)s_lastReason); return buf;
+    }
+}
 
 int scanError() { return s_scanError; }
 
